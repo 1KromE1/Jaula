@@ -65,6 +65,21 @@ input.foc{outline:2px solid #eaffef}
 .ok{color:#7dffa0!important}
 #oTab{width:min(420px,90vw);margin:4px 0 10px}
 #oTab .mpr{justify-content:space-between}
+#trn{background:rgba(0,0,0,.9)}
+#trnList{display:flex;flex-direction:column;gap:6px;width:min(620px,94vw);margin:8px 0}
+.trw{display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;font-size:13px}
+.trw .st{color:#ffe14a;flex:none;width:6.5em;letter-spacing:1px}.trw .st i{font-style:normal;color:#3a3a20}
+.trw .tn{flex:1}.trw .tb{flex:none;color:#4fbf72;font-size:11px}
+.trw.soon{opacity:.45;cursor:default}
+#trnBar{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 2*clamp(90px,22vmin,150px)));box-sizing:border-box;display:none;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;
+  background:rgba(0,10,4,.8);border:1px solid #2c9a52;padding:6px 8px;border-radius:4px;z-index:6;font-size:11px;color:#4fbf72;letter-spacing:1px}
+#trnBar .sp{display:flex;align-items:center;gap:6px;flex-basis:100%;justify-content:center}
+#trnBar button{font-size:12px;padding:6px 12px}
+#trnBar #trnStart{color:#eaffef;background:rgba(63,220,116,.25)}
+#trnBar input[type=range]{width:clamp(90px,16vw,160px);height:24px}
+#trnSpV{color:#ffe14a;min-width:3em}
+#trnName{color:#9dffb8}
+#trnRes{flex-basis:100%;text-align:center;color:#ffe14a;font-size:11px;letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -83,7 +98,8 @@ input.foc{outline:2px solid #eaffef}
     <button data-m="t8">CARRERA 8 MIN<small id="b_t8"></small></button>
     <button data-m="t10">CARRERA 10 MIN<small id="b_t10"></small></button>
     <button data-m="ext">EXTREMO ∞<small id="b_ext"></small></button>
-    <button class="wide" id="mMP">MULTIJUGADOR<small>hasta 4 · invita con un enlace</small></button>
+    <button id="mTR">ENTRENAMIENTO<small>aprende las piruetas</small></button>
+    <button id="mMP">MULTIJUGADOR<small>hasta 4 · invita con un enlace</small></button>
   </div>
   <div class="help">
     Cruza las puertas <b>entrando por la cara VERDE</b>. Por la naranja, paredes, techo o bloques: estallas. El suelo (subtrama amarilla) aguanta el contacto si el dron va casi plano (inclinación de hasta 23°).<br>
@@ -141,6 +157,18 @@ input.foc{outline:2px solid #eaffef}
   <div id="mpLobby" class="mpl"></div>
   <div id="mpMsg" class="sub" style="color:#ffe14a;letter-spacing:.1em;max-width:620px"></div>
   <div class="row"><button id="mpGo" style="display:none">EMPEZAR CON LOS QUE HAY</button><button id="mpExit">SALIR</button></div>
+</div>
+
+<div id="trn" class="ov">
+  <div class="big" style="font-size:clamp(18px,5vmin,30px)">ENTRENAMIENTO</div>
+  <div class="sub">Piruetas ordenadas por dificultad · demo con los mandos y tu intento puntuado</div>
+  <div id="trnList"></div>
+  <div class="row"><button id="trnBack">MENÚ</button></div>
+</div>
+<div id="trnBar">
+  <button id="trnStart">START</button><button id="trnDemo">DEMO</button><button id="trnList2">◀ LISTA</button>
+  <div class="sp">VELOCIDAD DE LA REALIDAD <input type="range" id="trnSp" min="10" max="100" step="5"><span id="trnSpV"></span></div>
+  <div id="trnRes"></div>
 </div>
 
 <div id="over" class="ov">
@@ -642,7 +670,7 @@ function levelMsg(L){
 }
 function prismInterval(){return level<6?0:Math.max(2,10-(level-6)*2.2);}
 const $=id=>document.getElementById(id);
-function showOv(id){for(const o of['menu','pause','over','cfg','camo','mp'])$(o).classList.toggle('show',o===id);$('hud').style.display=id?'none':'flex';}
+function showOv(id){for(const o of['menu','pause','over','cfg','camo','mp','trn'])$(o).classList.toggle('show',o===id);$('hud').style.display=id?'none':'flex';}
 function startGame(m){
   mode=m;dur={t5:300,t8:480,t10:600}[m]||0;
   score=0;piecesDone=0;level=1;elapsed=0;prisms=[];pieces=[];frags=[];msgs=[];pops=[];prismT=0;
@@ -667,10 +695,11 @@ function togglePause(){
     if(NET.race&&(st==='play'||st==='countdown'||st==='dead'||st==='out'))showOv($('pause').classList.contains('show')?null:'pause');
     return;
   }
-  if(st==='play'||st==='countdown'||st==='dead'){prevSt=st;st='paused';showOv('pause');}
-  else if(st==='paused'){st=prevSt;showOv(null);}
+  if(st==='play'||st==='countdown'||st==='dead'||st==='demo'||st==='tidle'){if(mode==='train')TR.big=null;prevSt=st;st='paused';showOv('pause');if(mode==='train')$('trnBar').style.display='none';}
+  else if(st==='paused'){st=prevSt;showOv(null);if(mode==='train')$('trnBar').style.display='flex';}
 }
 function toggleFlight(){
+  if(mode==='train'){msg('EN ENTRENAMIENTO SE VUELA EN ACRO','#ff8a2a');return;}
   flight=flight==='S'?'A':'S';
   if(flight==='S'){const f=qr(D.q,[0,0,-1]);if(Math.hypot(f[0],f[2])>0.1)D.yawT=Math.atan2(-f[0],-f[2]);}
   syncHud();
@@ -686,7 +715,7 @@ function menuBest(){for(const m of['t5','t8','t10','ext'])$('b_'+m).textContent=
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{audioInit();startGame(b.dataset.m);}));
 $('fS').onclick=()=>{flight='S';syncHud();};$('fA').onclick=()=>{flight='A';syncHud();};
 $('bP').onclick=togglePause;$('bM').onclick=toggleFlight;$('bC').onclick=toggleCam;
-$('pC').onclick=togglePause;$('pR').onclick=()=>startGame(mode);$('pX').onclick=()=>{if(NET.on){mpLeave();return;}st='menu';menuBest();showOv('menu');};
+$('pC').onclick=togglePause;$('pR').onclick=()=>{if(mode==='train'){st='tidle';showOv(null);$('trnBar').style.display='flex';trainStop();return;}startGame(mode);};$('pX').onclick=()=>{if(NET.on){mpLeave();return;}if(mode==='train'){trainExit();showOv('menu');return;}st='menu';menuBest();showOv('menu');};
 $('oR').onclick=()=>{if(NET.on){mpReady();return;}startGame(mode);};$('oX').onclick=()=>{if(NET.on){mpLeave();return;}st='menu';menuBest();showOv('menu');};
 const setCol=c=>{dcol=c;applyCol();try{localStorage.setItem('jaula_col',c);}catch(e){}syncHud();};
 $('cA').onclick=()=>setCol('A');$('cR').onclick=()=>setCol('R');
@@ -698,6 +727,7 @@ function update(dt){
   for(const m of pops)m.life-=dt;pops=pops.filter(m=>m.life>0);
   flashT=Math.max(0,flashT-dt);rozT=Math.max(0,rozT-dt);
   updRfr(dt);
+  if(mode==='train'&&st!=='menu'){trainUpdate(dt);return;}
   if(st==='menu'||st==='paused'||st==='over'){if(st==='menu')demo(dt);return;}
   for(const pc of pieces){for(const s of pc.sq)s.dt=Math.max(0,s.dt-dt);if(pc.dying)pc.fade-=dt;}
   pieces=pieces.filter(pc=>!pc.dying||pc.fade>0);
@@ -811,10 +841,11 @@ function drawWorld(){
       const camSide=dot(sub(camP,s.c),s.nn)>0;
       const gf=add(s.c,mul(s.nn,0.18)),of=sub(s.c,mul(s.nn,0.18));
       const A=quad(gf,pc.u,pc.v,HS,1,camSide?undefined:-2);
-      quad(gf,pc.u,pc.v,HS-0.35,1,camSide?-1:-3);
+      if(!pc.goal)quad(gf,pc.u,pc.v,HS-0.35,1,camSide?-1:-3);
       const B=quad(of,pc.u,pc.v,HS,2,camSide?-2:undefined);
       const xa=add(mul(pc.u,.5),mul(pc.v,.5)),xb=sub(mul(pc.u,.5),mul(pc.v,.5));
-      segv(sub(of,xa),add(of,xa),2,camSide?-3:-1);segv(sub(of,xb),add(of,xb),2,camSide?-3:-1);
+      if(pc.goal)drawWord('GOAL',gf,[s.nn[2],0,-s.nn[0]],[0,1,0],0.85,3);
+      else{segv(sub(of,xa),add(of,xa),2,camSide?-3:-1);segv(sub(of,xb),add(of,xb),2,camSide?-3:-1);}
       for(let i=0;i<4;i++)segv(A[i],B[i],7);
     }
   }
@@ -826,7 +857,7 @@ function drawWorld(){
   }
   if(n&&st!=='dead'&&st!=='out')segv(trail[n-1],D.p,8,NB-1);
   // dron
-  drawRemote();
+  drawRemote();drawTrainWorld();
   if(st!=='dead'&&st!=='menu'&&st!=='out'&&!(camMode===1)&&!(NET.invT>0&&(performance.now()/90|0)%2)){
     for(const s of DRONE)segv(add(D.p,qr(D.q,s[0])),add(D.p,qr(D.q,s[1])),s[2]);
   }
@@ -901,7 +932,11 @@ function drawStick(s){
 }
 function drawHud(){
   const sc=clamp(Math.min(W,H)/420,0.75,1.4);
-  if(st!=='menu'){
+  if(st!=='menu'&&mode==='train'){
+    drawTrainHud(sc);drawMap();
+    if(st==='countdown')txt(String(Math.ceil(cd)),W/2,H*0.4,70*sc,'#ffe14a');
+  }
+  else if(st!=='menu'){
     const tl=dur?fmt(dur-elapsed):fmt(elapsed);
     txt(tl,W/2,22*sc,22*sc,dur&&dur-elapsed<30?'#ff8a2a':'#b8ffcc');
     txt('NIVEL '+level+(mode==='practice'?' · PRÁCTICA':'')+(NET.on?' · SALA '+NET.code:''),W/2,46*sc,12*sc,'#4fbf72');
@@ -1006,7 +1041,7 @@ function cfgFrame(dt){
     }
   }
 }
-function visibleOv(){for(const o of['menu','pause','over','cfg','camo','mp'])if($(o).classList.contains('show'))return $(o);return null;}
+function visibleOv(){for(const o of['menu','pause','over','cfg','camo','mp','trn'])if($(o).classList.contains('show'))return $(o);return null;}
 function focList(){const o=visibleOv();return o?[...o.querySelectorAll('button,input[type=range]')]:[];}
 function setFoc(i){const L=focList();for(const b of document.querySelectorAll('.foc'))b.classList.remove('foc');
   if(!L.length){foc=-1;return;}foc=(i+L.length)%L.length;L[foc].classList.add('foc');L[foc].scrollIntoView({block:'nearest'});}
@@ -1041,6 +1076,7 @@ function pollPad(dt){
   }else{
     for(const b of document.querySelectorAll('.foc'))b.classList.remove('foc');foc=-1;
     if(E(map.btn.pause))togglePause();
+    if(mode==='train'&&st==='tidle'){if(E(0))trainGo('play');if(E(1))trainGo('demo');}
     if(E(map.btn.mode))toggleFlight();
     if(E(map.btn.cam))toggleCam();
   }
@@ -1058,7 +1094,7 @@ $('mFx').oninput=()=>{setVol(VOL.mus,+$('mFx').value/100);volSync();};
 $('sMu').oninput=()=>{setVol(+$('sMu').value/100,VOL.sfx);camSync();};
 $('sFx').oninput=()=>{setVol(VOL.mus,+$('sFx').value/100);camSync();};
 $('camBack').onclick=()=>showOv(camFrom);
-$('mCam').onclick=()=>{camFrom='menu';camSync();showOv('camo');};
+$('mCam').onclick=()=>{TR.big=null;camFrom='menu';camSync();showOv('camo');};
 $('pCam').onclick=()=>{camFrom='pause';camSync();showOv('camo');};
 function openCfg(from){cfgFrom=from;cap=null;cal=null;cmsg('');cfgSync();showOv('cfg');}
 function closeCfg(){cap=null;cal=null;showOv(cfgFrom);}
@@ -1525,6 +1561,277 @@ function mpLeave(reason){
 }
 addEventListener('pointerdown',()=>audioInit());addEventListener('keydown',()=>audioInit());
 
+/* ============ ENTRENAMIENTO (piruetas guiadas) ============ */
+// La maniobra óptima la vuela el propio simulador (mismas físicas y gravedad) con un piloto automático;
+// se graban los mandos paso a paso y las puertas se colocan sobre ese recorrido real.
+// La DEMO reproduce esos mandos exactos; START deja volar al jugador y compara su trayectoria.
+const TRAIN=[
+  {id:'turn',name:'GIRO DE 180° ENTRE PUERTAS OPUESTAS',stars:1,soon:true},
+  {id:'loop',name:'LOOPING ENTRE DOS PUERTAS',stars:2,
+   desc:'Despega del cuadro amarillo, entra por la 1ª, looping tirando del pitch con gas, deriva a la derecha y sal por la 2ª. Termina en GOAL.'},
+  {id:'spiral',name:'ESPIRAL (PAREJA VERTICAL)',stars:3,soon:true},
+  {id:'trio',name:'TRÍO EN L',stars:4,soon:true}
+];
+const TR={id:null,rec:null,speed:0.5,acc:0,i:0,t:0,pp:[],ppT:0,cur:{lx:0,ly:0,rx:0,ry:0},next:'',prevFlight:'S',
+  result:'',resT:0,big:null,attempt:0,best:{},gates:0,course:{xA:32,h:8,zA:26,zS:PADS[0].z}};
+try{TR.best=JSON.parse(localStorage.getItem('jaula_train')||'{}')||{};}catch(e){}
+const TH=1/240; // paso fijo de la simulación (s de tiempo simulado)
+
+function invexpo(y){y=clamp(y,-1,1);let a=-1,b=1;for(let i=0;i<22;i++){const m=(a+b)/2;if(expo(m)<y)a=m;else b=m;}return (a+b)/2;}
+function angleSticks(yaw,pitchFwd,roll){ // mandos ACRO que llevan el dron a una actitud dada
+  const qt=qm(qm(qa(0,1,0,yaw),qa(1,0,0,-pitchFwd)),qa(0,0,1,roll));
+  let e=qm(qc(D.q),qt);if(e[0]<0)e=[-e[0],-e[1],-e[2],-e[3]];
+  let w=[e[1]*14,e[2]*14,e[3]*14];const l=Math.hypot(w[0],w[1],w[2]);if(l>6)w=mul(w,6/l);
+  return{ry:invexpo(-w[0]/RATE),lx:invexpo(-w[1]/YRATE),rx:invexpo(-w[2]/RATE)};
+}
+const throttleFor=Td=>{const r=Td/G;return clamp(r>=1?(r-1)/1.5:r-1,-1,1);};
+function altThrust(h){const up=qr(D.q,[0,1,0]),sp=Math.hypot(D.v[0],D.v[1],D.v[2]);
+  return(G+6*(h-D.p[1])-3.5*D.v[1]+(C1+C2*sp)*D.v[1]*0.4)/Math.max(up[1],0.4);}
+
+function qFromAxes(x,y,z){ // cuaternión desde ejes del cuerpo (columnas de la matriz)
+  const m00=x[0],m11=y[1],m22=z[2],tr=m00+m11+m22;let q;
+  if(tr>0){const S=Math.sqrt(tr+1)*2;q=[0.25*S,(y[2]-z[1])/S,(z[0]-x[2])/S,(x[1]-y[0])/S];}
+  else if(m00>m11&&m00>m22){const S=Math.sqrt(1+m00-m11-m22)*2;q=[(y[2]-z[1])/S,0.25*S,(y[0]+x[1])/S,(z[0]+x[2])/S];}
+  else if(m11>m22){const S=Math.sqrt(1+m11-m00-m22)*2;q=[(z[0]-x[2])/S,(y[0]+x[1])/S,0.25*S,(z[1]+y[2])/S];}
+  else{const S=Math.sqrt(1+m22-m00-m11)*2;q=[(x[1]-y[0])/S,(z[0]+x[2])/S,(z[1]+y[2])/S,0.25*S];}
+  return qn(q);
+}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
+// Trayectoria de referencia del looping: arranque suave, recta, looping helicoidal (se desplaza a la derecha) y salida recta
+function loopRef(){
+  // despegue desde el cuadro amarillo (subida suave) + aceleración hacia delante, recta, looping helicoidal y salida
+  const C=TR.course,V=10,Tr=1.5,zP=C.zA+1,y0=RD,Tcl=1.8,tf=0.9;
+  const r=clamp(V*V/(1.25*G),2.8,8.5),w=V/r,Tl=2*Math.PI/w;
+  const shift=4*2*Math.PI/(2*Math.PI-Math.asin(Math.min(0.9,1/r)));
+  const dR=0.5*V*Tr,Tc=Math.max(0.3,(zP-C.zS-dR)/V),t0=tf+Tr+Tc,t1=t0+Tl;
+  const yAt=t=>{if(t>=Tcl)return[C.h,0,0];const s=t/Tcl,dh=C.h-y0;return[y0+dh*(3*s*s-2*s*s*s),dh*(6*s-6*s*s)/Tcl,dh*(6-12*s)/(Tcl*Tcl)];};
+  const at=t=>{
+    if(t<t0){const Y=yAt(t),u=t-tf;let z,vz,az;
+      if(u<0){z=C.zS;vz=0;az=0;}
+      else if(u<Tr){const s=u/Tr;z=C.zS+V*Tr*(s*s*s-s*s*s*s/2);vz=V*(3*s*s-2*s*s*s);az=V*(6*s-6*s*s)/Tr;}
+      else{z=C.zS+dR+V*(u-Tr);vz=V;az=0;}
+      return{p:[C.xA,Y[0],z],v:[0,Y[1],vz],a:[0,Y[2],az]};}
+    if(t<t1){const th=w*(t-t0),cy=C.h+r;
+      return{p:[C.xA-shift*th/(2*Math.PI),cy-r*Math.cos(th),zP+r*Math.sin(th)],
+             v:[-shift*w/(2*Math.PI),r*w*Math.sin(th),r*w*Math.cos(th)],a:[0,r*w*w*Math.cos(th),-r*w*w*Math.sin(th)]};}
+    return{p:[C.xA-shift,C.h,zP+V*(t-t1)],v:[0,0,V],a:[0,0,0]};
+  };
+  return{at,end:t1+16/V,r};
+}
+function trackSticks(rf){ // piloto automático: sigue la referencia y devuelve los mandos ACRO
+  const Kp=10,Kd=6,v=D.v,sp=Math.hypot(v[0],v[1],v[2]),dr=C1+C2*sp;
+  const a=add(rf.a,add(mul(sub(rf.p,D.p),Kp),mul(sub(rf.v,v),Kd)));
+  const F=[a[0]+v[0]*dr,a[1]+G+v[1]*dr*0.4,a[2]+v[2]*dr];
+  const Tn=Math.hypot(F[0],F[1],F[2])||1,yb=mul(F,1/Tn);
+  let vr=Math.hypot(rf.v[0],rf.v[1],rf.v[2])>0.5?nrm(rf.v):[0,0,1];
+  let f=sub(vr,mul(yb,dot(vr,yb)));if(Math.hypot(f[0],f[1],f[2])<1e-3)f=qr(D.q,[0,0,-1]);f=nrm(f);
+  const zb=mul(f,-1),xb=nrm(cross(yb,zb)),zb2=cross(xb,yb);
+  const qd=qFromAxes(xb,yb,zb2);
+  let e=qm(qc(D.q),qd);if(e[0]<0)e=[-e[0],-e[1],-e[2],-e[3]];
+  let w=[e[1]*16,e[2]*16,e[3]*16];const l=Math.hypot(w[0],w[1],w[2]);if(l>9)w=mul(w,9/l);
+  return{lx:invexpo(-w[1]/YRATE),ly:throttleFor(Math.min(Tn,TMAX)),rx:invexpo(-w[2]/RATE),ry:invexpo(-w[0]/RATE),t01:-1};
+}
+function trainSim(){
+  const sv={p:D.p,v:D.v,q:D.q,w:D.w,T:D.T,mot:D.mot,yawT:D.yawT},sf=flight;flight='A';
+  const C=TR.course,ref=loopRef();
+  D.p=[C.xA,RD,C.zS];D.v=[0,0,0];D.q=qa(0,1,0,Math.PI);D.w=[0,0,0];D.T=G;D.mot=[0,0,0,0];
+  let t=0,crossA=null,crossB=null,goal=null,arc=0,arcB=0,ok=true,top=-1e9,looped=false;
+  const sticks=[],path=[];
+  while(t<ref.end){
+    const inp=trackSticks(ref.at(t));
+    const last=D.p.slice();
+    physics(inp,TH);t+=TH;
+    sticks.push(inp);path.push(D.p.slice());
+    arc+=Math.hypot(D.p[0]-last[0],D.p[1]-last[1],D.p[2]-last[2]);
+    top=Math.max(top,D.p[1]);if(D.p[1]>C.h+2)looped=true;
+    if(D.p[1]<RD-0.05||D.p[1]>CH-0.6||D.p[0]<0.6||D.p[0]>CW-0.6||D.p[2]<0.6||D.p[2]>CD-0.6)ok=false;
+    if(last[2]<C.zA&&D.p[2]>=C.zA&&D.v[2]>0){const f=(C.zA-last[2])/(D.p[2]-last[2]),X=add(last,mul(sub(D.p,last),f));
+      if(!looped&&!crossA)crossA=X;else if(looped&&!crossB){crossB=X;arcB=arc;}}
+    if(crossB&&!goal&&arc-arcB>=14)goal={p:D.p.slice(),v:D.v.slice()};
+  }
+  Object.assign(D,sv);flight=sf;
+  return{crossA,crossB,goal,sticks,path,T:t,ok,top,r:ref.r};
+}
+function trainBuild(){
+  const C=TR.course,rec=trainSim();
+  if(!rec.crossA||!rec.crossB||!rec.goal||!rec.ok)return null;
+  rec.pathS=[rec.path[0]];
+  for(const p of rec.path){const q=rec.pathS[rec.pathS.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>=0.3)rec.pathS.push(p);}
+  const gn=mul([rec.goal.v[0],0,rec.goal.v[2]],-1/Math.hypot(rec.goal.v[0],rec.goal.v[2]));
+  rec.gates=[{c:rec.crossA,n:[0,0,-1]},{c:rec.crossB,n:[0,0,-1]},{c:rec.goal.p,n:gn,goal:true}];
+  return rec;
+}
+function trainPieces(){
+  pieces=TR.rec.gates.map((g,i)=>{
+    const n=g.n,u=[n[2],0,-n[0]],v=[0,1,0];
+    const bb=[g.c[0]-HS,g.c[1]-HS,g.c[2]-HS,g.c[0]+HS,g.c[1]+HS,g.c[2]+HS];
+    return{id:900+i,o:g.c,u,v,n,sq:[{c:g.c,nn:n,done:false,dt:0}],bb,k:1,pl:'V',fade:0,dying:false,goal:!!g.goal,tg:i};
+  });
+}
+function trainResetDrone(){
+  const C=TR.course;
+  D.p=[C.xA,RD,C.zS];D.v=[0,0,0];D.q=qa(0,1,0,Math.PI);D.w=[0,0,0];D.T=G;D.mot=[0,0,0,0];D.yawT=Math.PI;
+  camQ=D.q.slice();camYaw=Math.PI;trail=[];TR.acc=0;TR.i=0;TR.t=0;TR.pp=[];TR.ppT=0;TR.gates=0;
+  TR.cur={lx:0,ly:0,rx:0,ry:0};trainPieces();
+}
+
+// --- pantallas
+function trainList(){
+  let h='';
+  for(const m of TRAIN){
+    const b=TR.best[m.id];
+    h+='<button class="trw'+(m.soon?' soon':'')+'" data-tr="'+m.id+'"'+(m.soon?' disabled':'')+'><span class="st">'+'★'.repeat(m.stars)+'<i>'+'★'.repeat(5-m.stars)+'</i></span><span class="tn">'+m.name+'</span><span class="tb">'+(m.soon?'próximamente':b!==undefined?'mejor '+b+' %':'sin intentos')+'</span></button>';
+  }
+  $('trnList').innerHTML=h;
+  $('trnList').querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>trainOpen(b.dataset.tr));
+  showOv('trn');
+}
+function trainOpen(id){
+  const m=TRAIN.find(x=>x.id===id);if(!m||m.soon)return;
+  if(mode!=='train')TR.prevFlight=flight;
+  mode='train';TR.id=id;flight='A';syncHud();
+  prisms=[];frags=[];msgs=[];pops=[];score=0;level=1;elapsed=0;
+  TR.rec=trainBuild();
+  if(!TR.rec){msg('No se pudo generar la maniobra con esta gravedad','#ff8a2a');trainList();return;}
+  trainResetDrone();st='tidle';showOv(null);
+  $('trnBar').style.display='flex';
+  TR.result=m.desc;trainBarSync();
+}
+function trainBarSync(){
+  $('trnSp').value=Math.round(TR.speed*100);$('trnSpV').textContent=Math.round(TR.speed*100)+'%';
+  $('trnRes').textContent=TR.result||'';
+  const busy=st==='play'||st==='demo'||st==='countdown'||st==='dead';
+  $('trnStart').textContent=st==='play'?'PARAR':'START';$('trnDemo').textContent=st==='demo'?'PARAR':'DEMO';
+  $('trnStart').disabled=st==='demo';$('trnDemo').disabled=st==='play';
+}
+function trainGo(next){
+  if(st==='play'||st==='demo'||st==='countdown'){trainStop();return;}
+  TR.big=null;if(next==='play')TR.attempt=1;
+  trainResetDrone();TR.next=next;st='countdown';cd=next==='demo'?1.5:3;
+  if(next==='play')TR.result='Tu turno: sigue la línea naranja y termina en GOAL.';
+  else TR.result='Demo: fíjate en los recuadros de los mandos (abajo).';
+  trainBarSync();
+}
+function trainStop(){TR.big=null;trainResetDrone();st='tidle';TR.result='Parado.';trainBarSync();}
+function trainExit(){
+  TR.big=null;
+  st='menu';mode='practice';flight=TR.prevFlight;syncHud();pieces=[];trail=[];TR.rec=null;
+  $('trnBar').style.display='none';myPad=0;resetDrone();trainList();
+}
+function trainScore(){
+  const P=TR.rec.pathS,Q=TR.pp;if(Q.length<2)return 0;
+  const dmin=(a,B)=>{let m=1e9;for(const b of B){const dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2],d=dx*dx+dy*dy+dz*dz;if(d<m)m=d;}return Math.sqrt(m);};
+  let cov=0;for(const a of P)cov+=Math.max(0,1-dmin(a,Q)/3);cov/=P.length;
+  let prox=0;for(const b of Q)prox+=Math.max(0,1-dmin(b,P)/3);prox/=Q.length;
+  return Math.round(100*(0.6*cov+0.4*prox));
+}
+function trainFinish(how){
+  if(TR.next==='demo'){trainResetDrone();st='tidle';TR.result='Demo terminada. Pulsa START para intentarlo (o baja la velocidad).';trainBarSync();return;}
+  if(how==='crash'||how==='time'){ // reinicio automático hasta completar la pirueta
+    TR.attempt++;trainResetDrone();st='countdown';cd=1.5;TR.next='play';
+    TR.result='Intento '+TR.attempt+' · '+(how==='crash'?'has chocado':'sin terminar')+', vuelve a empezar';
+    msg('INTENTO '+TR.attempt,'#ffe14a');trainBarSync();return;
+  }
+  const pc=trainScore(),opt=TR.rec.T.toFixed(1),me=TR.t.toFixed(1);
+  const g=TR.gates+'/3 puertas';
+  let line;
+  if(how==='crash')line='CHOQUE · '+pc+' % de aproximación · '+g;
+  else if(how==='time')line='SIN TERMINAR · '+pc+' % · '+g;
+  else line=pc+' % de aproximación · '+me+' s (óptimo '+opt+' s) · '+TR.attempt+(TR.attempt===1?' intento':' intentos');
+  if(how==='goal'&&(TR.best[TR.id]===undefined||pc>TR.best[TR.id])){TR.best[TR.id]=pc;try{localStorage.setItem('jaula_train',JSON.stringify(TR.best));}catch(e){}line+=' · ¡MEJOR MARCA!';}
+  const rec=line.indexOf('MEJOR')>=0;
+  TR.big={pc,sub:me+' s · óptimo '+opt+' s · '+TR.attempt+(TR.attempt===1?' intento':' intentos'),rec};
+  TR.result=line;
+  trainResetDrone();st='tidle';trainBarSync();
+}
+function trainUpdate(dt){
+  for(const pc of pieces)for(const s of pc.sq)s.dt=Math.max(0,s.dt-dt);
+  if(st==='tidle'||st==='paused')return;
+  if(st==='countdown'){cd-=dt;if(cd<=0){st=TR.next;trainBarSync();}return;}
+  if(st==='dead'){
+    for(const f of frags){f.v[1]-=G*dt;for(let i=0;i<3;i++)f.v[i]*=(1-0.6*dt);f.m=add(f.m,mul(f.v,dt));
+      if(f.m[1]<0){f.m[1]=0;f.v[1]*=-0.4;}if(!f.spark)f.h=qr(qa(f.ax[1],f.ax[2],f.ax[3],f.r*dt),f.h);}
+    deadT-=dt;if(deadT<=0)trainFinish('crash');return;
+  }
+  let live=null;if(st==='play')live=readInput(dt);
+  TR.acc+=dt*TR.speed;
+  let n=0;
+  while(TR.acc>=TH&&n<400){
+    TR.acc-=TH;n++;
+    let inp;
+    if(st==='demo'){inp=TR.rec.sticks[TR.i++];if(!inp){trainFinish('demo');return;}}
+    else inp=live;
+    TR.cur=inp;
+    const prev=D.p.slice();
+    physics(inp,TH);TR.t+=TH;
+    if(collide())return;
+    if(trainGate(prev))return;
+    TR.ppT+=TH;if(TR.ppT>=0.02){TR.ppT=0;TR.pp.push(D.p.slice());}
+    trailT+=TH;if(trailT>0.035){trailT=0;trail.push(D.p.slice());if(trail.length>80)trail.shift();}
+    if(st==='play'&&TR.t>TR.rec.T*2.5+4){trainFinish('time');return;}
+  }
+}
+function trainGate(prev){ // paso por puertas en entrenamiento
+  const p=D.p;
+  for(const pc of pieces){const s=pc.sq[0];if(s.done)continue;
+    const d0=dot(sub(prev,s.c),s.nn),d1=dot(sub(p,s.c),s.nn);
+    if((d0>0&&d1<=0)||(d0<0&&d1>=0)){
+      const t=d0/(d0-d1),X=add(prev,mul(sub(p,prev),t)),r=sub(X,s.c);
+      if(Math.abs(dot(r,pc.u))<HS&&Math.abs(dot(r,pc.v))<HS){
+        if(d0>0){s.done=true;s.dt=0.5;TR.gates++;sfxGate();pops.push({t:pc.goal?'GOAL':'PUERTA '+(pc.tg+1),life:1,c:'#7dffa0'});
+          if(pc.goal&&st==='play'){TR.pp.push(D.p.slice());trainFinish('goal');return true;}}
+        else if(st==='play'){crash('LADO NARANJA');return true;}
+      }
+    }
+  }
+  return false;
+}
+// --- dibujo
+const GLYPH={G:[[.6,.8,.5,1,.1,1,0,.8,0,.2,.1,0,.5,0,.6,.2,.6,.5,.3,.5]],O:[[.1,0,.5,0,.6,.2,.6,.8,.5,1,.1,1,0,.8,0,.2,.1,0]],
+  A:[[0,0,.3,1,.6,0],[.12,.4,.48,.4]],L:[[0,1,0,0,.6,0]]};
+function drawWord(word,c,right,up,h,col){
+  const w=word.length*0.85*h-0.25*h;let x0=-w/2;
+  for(const ch of word){for(const st of GLYPH[ch]||[]){
+    for(let i=0;i+3<st.length;i+=2){
+      const a=add(c,add(mul(right,x0+st[i]*h),mul(up,(st[i+1]-0.5)*h))),b=add(c,add(mul(right,x0+st[i+2]*h),mul(up,(st[i+3]-0.5)*h)));
+      segv(a,b,col);}}
+    x0+=0.85*h;}
+}
+function drawTrainWorld(){
+  if(mode!=='train'||!TR.rec)return;
+  const P=TR.rec.pathS;
+  for(let i=1;i<P.length;i++)if(i%3!==0)segv(P[i-1],P[i],2,-1); // línea naranja discontinua
+}
+function drawPad(x,y,w,s,lab){ // recuadro de un mando: x = horizontal, y = vertical (-1..1)
+  ctx.strokeStyle='#2c9a52';ctx.lineWidth=1;ctx.globalAlpha=.9;ctx.strokeRect(x-w/2,y-w/2,w,w);
+  ctx.globalAlpha=.3;ctx.beginPath();ctx.moveTo(x-w/2,y);ctx.lineTo(x+w/2,y);ctx.moveTo(x,y-w/2);ctx.lineTo(x,y+w/2);ctx.stroke();
+  ctx.globalAlpha=1;ctx.fillStyle='#ffe14a';ctx.shadowColor='#ffe14a';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.arc(x+s[0]*w/2,y-s[1]*w/2,6,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  txt(lab,x,y+w/2+12,10,'#4fbf72');
+}
+function drawTrainHud(sc){
+  const m=TRAIN.find(x=>x.id===TR.id);
+  txt('ENTRENAMIENTO · '+(m?m.name:''),W/2,22*sc,13*sc,'#9dffb8');
+  if(TR.rec)txt('t '+TR.t.toFixed(1)+' s · óptimo '+TR.rec.T.toFixed(1)+' s · ACRO',W/2,42*sc,11*sc,'#4fbf72');
+  const w=Math.round(clamp(Math.min(W,H)*0.22,80,130)),y=H-w/2-24,c=TR.cur||{lx:0,ly:0,rx:0,ry:0};
+  drawPad(w/2+20,y,w,[c.lx,c.ly],'THROTTLE · YAW');
+  drawPad(W-w/2-20,y,w,[c.rx,c.ry],'PITCH · ROLL');
+  if(st==='demo')txt('DEMO · '+Math.round(TR.speed*100)+'%',W/2,64*sc,16*sc,'#ff8a2a');
+  if(st==='play'&&TR.attempt>1)txt('INTENTO '+TR.attempt,W/2,64*sc,14*sc,'#ffe14a');
+  if(TR.big&&st==='tidle'){
+    ctx.fillStyle='rgba(0,8,3,.72)';const bw=Math.min(W*0.6,420),bh=120*sc;ctx.fillRect(W/2-bw/2,H*0.33-bh/2,bw,bh);
+    ctx.strokeStyle='#2c9a52';ctx.strokeRect(W/2-bw/2+.5,H*0.33-bh/2+.5,bw,bh);
+    txt('PIRUETA COMPLETADA',W/2,H*0.33-38*sc,12*sc,'#9dffb8');
+    txt(TR.big.pc+' %',W/2,H*0.33,42*sc,TR.big.pc>=80?'#7dffa0':TR.big.pc>=50?'#ffe14a':'#ff8a2a');
+    txt(TR.big.sub+(TR.big.rec?' · ¡MEJOR MARCA!':''),W/2,H*0.33+38*sc,11*sc,'#4fbf72');
+  }
+}
+
+$('mTR').onclick=trainList;$('trnBack').onclick=()=>showOv('menu');
+$('trnStart').onclick=()=>trainGo('play');$('trnDemo').onclick=()=>trainGo('demo');
+$('trnList2').onclick=()=>{trainExit();};
+$('trnSp').oninput=()=>{TR.speed=+$('trnSp').value/100;trainBarSync();};
 /* ============ BUCLE ============ */
 let last=performance.now();
 function frame(now){
