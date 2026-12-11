@@ -79,6 +79,13 @@ input.foc{outline:2px solid #eaffef}
 #trnBar input[type=range]{width:clamp(90px,16vw,160px);height:24px}
 #trnSpV{color:#ffe14a;min-width:3em}
 #trnName{color:#9dffb8}
+#sens,#gyro{background:rgba(0,0,0,.92)}
+#sens .sl,#gyBox .sl{margin:2px 0}#sens input[type=range]{height:22px}
+#sCv{position:static;width:min(520px,90vw);height:120px;display:block;margin:4px auto;flex:none}
+#sens .sl label,#gyBox .sl label{font-size:11px;letter-spacing:1px}#sens .sub{letter-spacing:.08em}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;width:min(560px,92vw)}
+.sgrid .wide2{grid-column:1/3}
+#gyRead{font-size:11px;color:#ffe14a;margin:4px 0;min-height:14px}
 #trnRes{flex-basis:100%;text-align:center;color:#ffe14a;font-size:11px;letter-spacing:.05em}
 </style>
 </head>
@@ -90,6 +97,7 @@ input.foc{outline:2px solid #eaffef}
 <div id="menu" class="ov show">
   <h1>JAULA</h1>
   <div class="sub">· VUELO VECTORIAL DE DRON ·</div>
+  <div class="row">CLASE <button id="mCls" style="min-width:15em">ORIGINAL ▸</button><span id="mClsI" style="color:#ffe14a;font-size:11px;letter-spacing:1px"></span></div>
   <div class="row">VUELO <button id="fS" class="sel">ESTABLE</button><button id="fA">ACRO</button>&nbsp;&nbsp;DRON <button id="cA" style="color:#5cc8ff;border-color:#3aa0ff">AZUL</button><button id="cR" style="color:#ff4d5e;border-color:#ff2d45">ROJO</button>&nbsp;&nbsp;<button id="mCfg">⚙ CONTROLES</button><button id="mCam">◎ AJUSTES</button></div>
   <div class="row vrow">MÚSICA <input type="range" id="mMu" min="0" max="100" step="5"><span id="mMuV"></span>&nbsp;&nbsp;EFECTOS <input type="range" id="mFx" min="0" max="100" step="5"><span id="mFxV"></span></div>
   <div class="grid">
@@ -102,7 +110,7 @@ input.foc{outline:2px solid #eaffef}
     <button id="mMP">MULTIJUGADOR<small>hasta 4 · invita con un enlace</small></button>
   </div>
   <div class="help">
-    Cruza las puertas <b>entrando por la cara VERDE</b>. Por la naranja, paredes, techo o bloques: estallas. El suelo (subtrama amarilla) aguanta el contacto si el dron va casi plano (inclinación de hasta 23°).<br>
+    Cruza las puertas <b>entrando por la cara VERDE</b>. Por la naranja, paredes, techo o bloques: estallas. Cualquier superficie se aguanta si el dron llega casi plano contra ella: 23° con la panza, 10° con las hélices. Los whoops con conductos aguantan además golpes suaves.<br>
     <b>Móvil (horizontal):</b> pulgar izq. = throttle (gas) y yaw (guiñada) · pulgar dcho. = pitch (cabeceo) y roll (alabeo).<br>
     <b>Teclado:</b> W/S throttle · A/D yaw · flechas pitch/roll · M modo · C cámara · P pausa · N sonido.<br>
     <b>Mando o emisora RC:</b> configúralo en ⚙ CONTROLES (ejes, inversión, botones y calibración).<br>
@@ -119,6 +127,7 @@ input.foc{outline:2px solid #eaffef}
     <button id="pX">MENÚ</button>
     <button id="pCfg">CONTROLES</button>
     <button id="pCam">AJUSTES</button>
+    <button id="pGy" class="wide" style="display:none">CENTRAR GIROSCOPIO</button>
   </div>
 </div>
 
@@ -130,7 +139,7 @@ input.foc{outline:2px solid #eaffef}
   <table id="cTab"></table>
   <div id="cRaw"></div>
   <div id="cMsg"></div>
-  <div class="row"><button id="cCal">CALIBRAR</button><button id="cClr">BORRAR CALIBRACIÓN</button><button id="cBack">VOLVER</button></div>
+  <div class="row"><button id="cCal">CALIBRAR</button><button id="cClr">BORRAR CALIBRACIÓN</button><button id="cSens">SENSIBILIDAD / GIROSCOPIO</button><button id="cBack">VOLVER</button></div>
 </div>
 
 <div id="camo" class="ov" style="background:rgba(0,0,0,.35);justify-content:flex-end;padding-bottom:18px">
@@ -140,9 +149,10 @@ input.foc{outline:2px solid #eaffef}
     <div class="sl"><label>ÁNGULO DE CÁMARA <span id="vT"></span></label><input type="range" id="sT" min="-20" max="60" step="1"></div>
     <div class="sl"><label>MÚSICA <span id="vMu"></span></label><input type="range" id="sMu" min="0" max="100" step="5"></div>
     <div class="sl"><label>EFECTOS <span id="vFx"></span></label><input type="range" id="sFx" min="0" max="100" step="5"></div>
+    <div class="row" style="margin:4px 0">CHOQUE <button id="crR">REALISTA</button><button id="crE">EXPLOSIÓN</button></div>
     <div class="sl"><label>GRAVEDAD <span id="vG"></span></label><input type="range" id="sG" min="1" max="3" step="0.1"></div>
     <div class="sub" style="margin:2px 0 8px">Gravedad: 1,0× = la real (9,8 m/s²). Visión: amplitud de la imagen (lado largo de la pantalla). Ángulo de cámara: inclinación hacia arriba, como el uptilt de un FPV.</div>
-    <div class="row" style="margin:0"><button id="camRst">POR DEFECTO</button><button id="camBack">VOLVER</button></div>
+    <div class="row" style="margin:0"><button id="camRst">POR DEFECTO</button><button id="camSens">SENSIBILIDAD</button><button id="camBack">VOLVER</button></div>
   </div>
 </div>
 
@@ -171,6 +181,27 @@ input.foc{outline:2px solid #eaffef}
   <div id="trnRes"></div>
 </div>
 
+<div id="sens" class="ov">
+  <div class="big" style="font-size:clamp(16px,4.5vmin,26px)">SENSIBILIDAD</div>
+  <div class="sub" style="margin:0 0 2px">Curvas de las palancas: velocidad de giro máxima (°/s) y expo (suavidad cerca del centro)</div>
+  <canvas id="sCv"></canvas>
+  <div class="sgrid" id="sRows"></div>
+  <div class="row" style="margin-top:8px">CONTROL TÁCTIL <button id="tSt">DOS STICKS</button><button id="tGy">GIROSCOPIO + BARRA</button></div>
+  <div id="gyBox" style="width:min(560px,92vw)">
+    <div class="sub" style="margin:0">Throttle: barra bajo el pulgar izquierdo · roll = girar el móvil como un volante · pitch = inclinar el borde de arriba · yaw = girar el móvil a izquierda/derecha</div>
+    <div class="sgrid" id="gRows"></div>
+    <div class="row">INVERTIR <button id="giR">ROLL</button><button id="giP">PITCH</button><button id="giY">YAW</button><button id="gCen">CENTRAR AHORA</button></div>
+    <div id="gyRead"></div>
+  </div>
+  <div class="row"><button id="sRst">POR DEFECTO</button><button id="sBack">VOLVER</button></div>
+</div>
+<div id="gyro" class="ov">
+  <div class="big" style="font-size:clamp(18px,5vmin,30px)">CENTRAR GIROSCOPIO</div>
+  <div class="sub" style="max-width:520px;letter-spacing:.1em;line-height:1.6">Sujeta el móvil en la posición en la que vas a jugar, cómodo y relajado.<br>Esa posición será el centro: palancas en reposo.</div>
+  <div id="gyState" class="sub" style="color:#ffe14a"></div>
+  <div class="row"><button id="gyGo" style="font-size:15px;padding:10px 24px">CENTRAR Y EMPEZAR</button><button id="gyCancel">CANCELAR</button></div>
+</div>
+
 <div id="over" class="ov">
   <div id="oT" class="big">FIN</div>
   <div id="oS" class="big" style="font-size:clamp(30px,9vmin,64px)">0</div>
@@ -186,9 +217,26 @@ input.foc{outline:2px solid #eaffef}
 'use strict';
 /* ============ CONSTANTES ============ */
 let GMUL=1.8;try{const g=parseFloat(localStorage.getItem('jaula_grav'));if(g>=1&&g<=3)GMUL=g;}catch(e){}
-let G=9.81*GMUL;const CW=64, CH=28, CD=64, CELL=4, S=4, HS=2, RD=0.42;
-const C1=0.12, C2=0.05;let TMAX=2.5*G;
-function setGrav(m,nosave){GMUL=m;G=9.81*m;TMAX=2.5*G;if(!nosave)try{localStorage.setItem('jaula_grav',String(m));}catch(e){}}
+let G=9.81*GMUL;const CW=64, CH=28, CD=64, CELL=4;
+/* Clases de dron. wb = distancia diagonal entre motores (m), pr = radio de hélice, tw = empuje/peso,
+   C1/C2 = rozamiento lineal/cuadrático por unidad de masa, vd = factor de rozamiento vertical, tau = respuesta de giro (s),
+   rd = radio de choque, hs = media puerta (m), cam = escala de la cámara, snd = tono de motores, g = gravedad recomendada */
+const CLASSES=[
+  {id:'orig', name:'ORIGINAL',            wb:1.32, pr:0.18, duct:false,tw:2.5,C1:0.12,C2:0.05, vd:0.4,tau:0.05, rd:0.42,hs:2,  cam:1,   snd:1,   g:1.8, mass:'—',     info:'el dron de siempre'},
+  {id:'whoop',name:'TINYWHOOP 65 mm',     wb:0.065,pr:0.0155,duct:true,bump:4,tw:3.2,C1:1.0, C2:0.17, vd:0.8,tau:0.025,rd:0.05,hs:1,  cam:0.16,snd:2.1, g:1,   mass:'25 g',  info:'1S, conductos, muy frenado'},
+  {id:'cine', name:'CINEWHOOP 3″',        wb:0.145,pr:0.038,duct:true, bump:2.5,tw:4.5,C1:0.35,C2:0.10, vd:0.7,tau:0.035,rd:0.1, hs:1.5,cam:0.3, snd:1.5, g:1,   mass:'300 g', info:'conductos, estable y suave'},
+  {id:'fs5',  name:'FREESTYLE 5″',        wb:0.225,pr:0.065,duct:false,tw:9,  C1:0.05,C2:0.060,vd:0.7,tau:0.03, rd:0.15,hs:2,  cam:0.42,snd:1.15,g:1,   mass:'650 g', info:'potente y nervioso'},
+  {id:'lr7',  name:'LARGO ALCANCE 7″',    wb:0.31, pr:0.089,duct:false,tw:5.5,C1:0.05,C2:0.031,vd:0.7,tau:0.06, rd:0.2, hs:2.5,cam:0.55,snd:0.85,g:1,   mass:'1 kg',  info:'rápido, con más inercia'}
+];
+let CLS=CLASSES[0];try{const c=localStorage.getItem('jaula_cls');const f=CLASSES.find(x=>x.id===c);if(f)CLS=f;}catch(e){}
+let S=2*CLS.hs,HS=CLS.hs,RD=CLS.rd,C1=CLS.C1,C2=CLS.C2,TMAX=CLS.tw*G;
+const vTop=()=>{let v=1;for(let i=0;i<60;i++){const f=CLS.tw*G*0.94-(C1*v+C2*v*v);v+=f*0.05;}return v;}; // punta aprox. a tope inclinado
+function setClass(id,nosave){
+  const c=CLASSES.find(x=>x.id===id)||CLASSES[0];CLS=c;
+  S=2*c.hs;HS=c.hs;RD=c.rd;C1=c.C1;C2=c.C2;TMAX=c.tw*G;DRONE=buildDrone(c);
+  if(!nosave)try{localStorage.setItem('jaula_cls',c.id);}catch(e){}
+}
+function setGrav(m,nosave){GMUL=m;G=9.81*m;TMAX=CLS.tw*G;if(!nosave)try{localStorage.setItem('jaula_grav',String(m));}catch(e){}}
 // salidas: una por pared, mirando al centro (J1 sur, J2 norte, J3 oeste, J4 este)
 const PADS=[{x:32,z:6,yaw:Math.PI},{x:32,z:CD-6,yaw:0},{x:6,z:32,yaw:-Math.PI/2},{x:CW-6,z:32,yaw:Math.PI/2}];
 let myPad=0;
@@ -329,25 +377,32 @@ const CAGE=(function(){
 })();
 
 /* ============ DRON (X de prismas) ============ */
-const DRONE=(function(){
-  const segs=[];
+const MOT=[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]; // x, z, sentido de giro (FL, FR, RL, RR)
+function buildDrone(c){
+  const segs=[],Lm=c.wb/2,wy=Lm*0.045,wz=Lm*0.07,m=Lm/Math.SQRT2,NS=14,PR=c.pr;
   function arm(ang){
-    const L=0.66,wy=0.03,wz=0.045,c=Math.cos(ang),s=Math.sin(ang),pts=[];
+    const co=Math.cos(ang),si=Math.sin(ang),pts=[];
     for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1]){
-      const lx=sx*L,ly=sy*wy,lz=sz*wz;pts.push([lx*c+lz*s,ly,-lx*s+lz*c]);
+      const lx=sx*Lm,ly=sy*wy,lz=sz*wz;pts.push([lx*co+lz*si,ly,-lx*si+lz*co]);
     }
     for(let i=0;i<8;i++)for(const b of[1,2,4])if(!(i&b))segs.push([pts[i],pts[i|b],4]);
   }
   arm(Math.PI/4);arm(-Math.PI/4);
-  const PR=0.18,NS=14;
+  let mi=-1;
+  const ring=(cx,cy,cz,r,tag)=>{for(let i=0;i<NS;i++){const a=i/NS*Math.PI*2,b=(i+1)/NS*Math.PI*2;
+    segs.push([[cx+Math.cos(a)*r,cy,cz+Math.sin(a)*r],[cx+Math.cos(b)*r,cy,cz+Math.sin(b)*r],4,tag?mi:-1,[cx,cy,cz]]);}};
   for(const tx of[-1,1])for(const tz of[-1,1]){
-    const cx=tx*0.467,cz=tz*0.467;
-    for(let i=0;i<NS;i++){const a=i/NS*Math.PI*2,b=(i+1)/NS*Math.PI*2;
-      segs.push([[cx+Math.cos(a)*PR,0.05,cz+Math.sin(a)*PR],[cx+Math.cos(b)*PR,0.05,cz+Math.sin(b)*PR],4]);}
+    const cx=tx*m,cz=tz*m;mi=MOT.findIndex(q=>q[0]===tx&&q[1]===tz);
+    if(c.duct){const R=PR*1.22,h=PR*0.55;ring(cx,h,cz,R);ring(cx,-h,cz,R);   // conducto: dos aros y montantes
+      for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;segs.push([[cx+Math.cos(a)*R,h,cz+Math.sin(a)*R],[cx+Math.cos(a)*R,-h,cz+Math.sin(a)*R],4]);}
+      ring(cx,0,cz,PR,true);}
+    else ring(cx,Lm*0.08,cz,PR,true);
   }
-  segs.push([[-0.13,0.035,-0.16],[0,0.035,-0.36],3],[[0.13,0.035,-0.16],[0,0.035,-0.36],3]);
+  const f=Lm*0.55;
+  segs.push([[-f*0.36,wy,-f*0.45],[0,wy,-f],3],[[f*0.36,wy,-f*0.45],[0,wy,-f],3]);
   return segs;
-})();
+}
+let DRONE=buildDrone(CLS);
 
 /* ============ ESTADO ============ */
 let st='menu',mode='practice',flight='S',camMode=0,prevSt='play';
@@ -359,7 +414,7 @@ try{best=JSON.parse(localStorage.getItem('jaula_best')||'{}')||{};}catch(e){best
 function saveBest(){try{localStorage.setItem('jaula_best',JSON.stringify(best));}catch(e){}}
 
 function resetDrone(){
-  const P=PADS[myPad];
+  const P=PADS[myPad];TB.val=0;parts=[];
   D.p=[P.x,RD,P.z];D.v=[0,0,0];D.T=0;D.q=qa(0,1,0,P.yaw);D.w=[0,0,0];D.yawT=P.yaw;
   camQ=D.q.slice();camYaw=P.yaw;trail=[];
 }
@@ -368,12 +423,12 @@ function msg(t,c){msgs.push({t,c:c||'#b8ffcc',life:1.8});}
 /* ============ PUERTAS ============ */
 function pickType(L){
   const P=[{k:1,pl:'V',pat:'one',w:Math.max(1,7-L)}];
-  if(L>=2)P.push({k:2,pl:'V',pat:'opp',w:3});
-  if(L>=3)P.push({k:2,pl:'H',pat:'opp',w:3});
-  if(L>=4)P.push({k:2,pl:'V',pat:'same',w:3});
-  if(L>=5)P.push({k:2,pl:'H',pat:'same',w:3});
-  if(L>=6)P.push({k:3,pl:'V',pat:'rand',w:L>=8?5:3},{k:3,pl:'H',pat:'rand',w:L>=8?4:2});
-  if(P.length>1&&L<=7)P[P.length-1].w+=2;
+  // parejas: lado a lado (st:0) o una sobre otra (st:1); lados alternos más frecuentes que iguales; horizontales escasas
+  if(L>=2)P.push({k:2,pl:'V',pat:'opp',st:0,w:3},{k:2,pl:'V',pat:'opp',st:1,w:3});
+  if(L>=3)P.push({k:2,pl:'H',pat:'opp',w:1.2});
+  if(L>=4)P.push({k:2,pl:'V',pat:'same',st:0,w:1.6},{k:2,pl:'V',pat:'same',st:1,w:1.6});
+  if(L>=5)P.push({k:2,pl:'H',pat:'same',w:0.8});
+  if(L>=6)P.push({k:3,pl:'V',pat:'rand',w:L>=8?5:3},{k:3,pl:'H',pat:'rand',w:L>=8?2:1});
   let s=0;for(const p of P)s+=p.w;let r=Math.random()*s;
   for(const p of P){r-=p.w;if(r<=0)return p;}
   return P[0];
@@ -392,7 +447,7 @@ function makePiece(t){
     else{n=[0,1,0];u=[ct,0,sn];v=[-sn,0,ct];}
     let cells;
     if(t.k===1)cells=[[0,0]];
-    else if(t.k===2)cells=[[-.5,0],[.5,0]];
+    else if(t.k===2)cells=t.st?[[0,-.5],[0,.5]]:[[-.5,0],[.5,0]];
     else{
       const r=Math.random();
       if(r<.4)cells=[[-1,0],[0,0],[1,0]];
@@ -501,18 +556,24 @@ const sticks={L:{id:null,ox:0,oy:0,x:0,y:0},R:{id:null,ox:0,oy:0,x:0,y:0}};
 const stickR=()=>Math.max(45,Math.min(75,Math.min(W,H)*0.15));
 cv.addEventListener('pointerdown',e=>{
   if(st==='menu')return;
+  if(gyroMode()){ // modo giroscopio: solo la barra de throttle bajo el pulgar izquierdo
+    if(e.clientX<W/2&&TB.id===null){TB.id=e.pointerId;TB.len=Math.min(H*0.7,280);TB.x=e.clientX;TB.bottom=e.clientY+TB.val*TB.len;
+      try{cv.setPointerCapture(e.pointerId);}catch(_){}}
+    return;
+  }
   const s=e.clientX<W/2?sticks.L:sticks.R;if(s.id!==null)return;
   s.id=e.pointerId;s.ox=e.clientX;s.oy=e.clientY;s.x=s.y=0;
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===TB.id)TB.val=clamp((TB.bottom-e.clientY)/TB.len,0,1);
   for(const s of[sticks.L,sticks.R])if(s.id===e.pointerId){
     const R=stickR();let dx=(e.clientX-s.ox)/R,dy=-(e.clientY-s.oy)/R;
     const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
     s.x=dx;s.y=dy;
   }
 });
-function endPtr(e){for(const s of[sticks.L,sticks.R])if(s.id===e.pointerId){s.id=null;s.x=s.y=0;}}
+function endPtr(e){if(e.pointerId===TB.id)TB.id=null;for(const s of[sticks.L,sticks.R])if(s.id===e.pointerId){s.id=null;s.x=s.y=0;}}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 const kin={lx:0,ly:0,rx:0,ry:0};
 const dz=x=>Math.abs(x)<0.06?0:(x-Math.sign(x)*0.06)/0.94;
@@ -528,28 +589,28 @@ function readInput(dt){
     if(map.spring)ly+=axV('thr');
     else if(Math.abs(ly)<0.05)t01=axV('thr');
   }
+  if(gyroMode()){const g=gyroSticks();rx+=g.rx;ry+=g.ry;lx+=g.lx;if(Math.abs(ly)<0.05&&t01<0)t01=TB.val;}
   return{lx:clamp(lx,-1,1),ly:clamp(ly,-1,1),rx:clamp(rx,-1,1),ry:clamp(ry,-1,1),t01};
 }
 
 /* ============ FÍSICA ============ */
 const expo=x=>x*(0.3+0.7*x*x);
-const MOT=[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]; // x, z, sentido de giro (FL, FR, RL, RR)
 D.mot=[0,0,0,0];
 function physics(inp,dt){
   const q=D.q,v=D.v,p=D.p;
   const up=qr(q,[0,1,0]);
   let wt,T;
   if(flight==='A'){
-    wt=[-expo(inp.ry)*RATE,-expo(inp.lx)*YRATE,-expo(inp.rx)*RATE];
+    wt=[-rateOf(inp.ry,'p'),-rateOf(inp.lx,'y'),-rateOf(inp.rx,'r')];
   }else{
-    D.yawT+=-inp.lx*2.6*dt;
-    const qt=qm(qm(qa(0,1,0,D.yawT),qa(1,0,0,-inp.ry*TILT)),qa(0,0,1,-inp.rx*TILT));
+    D.yawT+=-rateOf(inp.lx,'y')*0.65*dt;const TL=SENS.tilt*Math.PI/180;
+    const qt=qm(qm(qa(0,1,0,D.yawT),qa(1,0,0,-inp.ry*TL)),qa(0,0,1,-inp.rx*TL));
     let e=qm(qc(q),qt);if(e[0]<0)e=[-e[0],-e[1],-e[2],-e[3]];
     wt=[e[1]*16,e[2]*16,e[3]*16];
     const l=Math.hypot(wt[0],wt[1],wt[2]);if(l>9)wt=mul(wt,9/l);
   }
   if(inp.t01>=0)T=inp.t01*TMAX;                       // gas sin muelle: 0 = motores parados
-  else T=G*(inp.ly>=0?1+inp.ly*1.5:1+inp.ly);           // gas con muelle: centro = empuje de flotación
+  else T=G*(inp.ly>=0?1+inp.ly*(CLS.tw-1):1+inp.ly);           // gas con muelle: centro = empuje de flotación
   T=clamp(T,0,TMAX);
   D.T+=(T-D.T)*(1-Math.exp(-dt/0.07));T=D.T;          // inercia de los motores
   { // mezclador quad-X: base + demanda de par en roll/pitch/yaw -> régimen de cada motor (para el sonido)
@@ -558,47 +619,59 @@ function physics(inp,dt){
       const c=b+0.6*(ax*-m[1]+az*m[0])+0.4*ay*m[2];
       D.mot[i]+=(clamp(c,0,1)-D.mot[i])*(1-Math.exp(-dt/0.05));}
   }
-  const k=1-Math.exp(-dt/0.05);
+  const k=1-Math.exp(-dt/CLS.tau);
   for(let i=0;i<3;i++)D.w[i]+=(wt[i]-D.w[i])*k;
   const w=D.w,h=dt*0.5;
   D.q=qn(qm(q,[1,w[0]*h,w[1]*h,w[2]*h]));
   const sp=Math.hypot(v[0],v[1],v[2]),dr=C1+C2*sp;
-  for(let i=0;i<3;i++){v[i]+=(up[i]*T-(i===1?G:0)-v[i]*dr*(i===1?0.4:1))*dt;p[i]+=v[i]*dt;}
+  for(let i=0;i<3;i++){v[i]+=(up[i]*T-(i===1?G:0)-v[i]*dr*(i===1?CLS.vd:1))*dt;p[i]+=v[i]*dt;}
+}
+/* Contacto con cualquier superficie (suelo, techo, paredes, bloques). La regla va sobre el dron:
+   - si la panza mira a la superficie, se tolera hasta 23º entre el plano del dron y el de la superficie;
+   - si lo que mira a la superficie son las hélices (parte de arriba), solo hasta 10º;
+   - con conductos (whoops), además se aguanta cualquier golpe cuya velocidad contra la superficie no pase del límite de la clase. */
+function contactRule(n){
+  const up=qr(D.q,[0,1,0]),c=dot(up,n),ang=Math.acos(Math.min(1,Math.abs(c)))*180/Math.PI;
+  const lim=c>=0?23:10,vn=-dot(D.v,n);
+  if(ang<=lim)return{ok:true,kind:'plano'};
+  if(CLS.bump&&vn<=CLS.bump)return{ok:true,kind:'conducto'};
+  return{ok:false,ang,vn,top:c<0};
+}
+function contact(n,pen,name){
+  const p=D.p,v=D.v;
+  if(mode!=='practice'){
+    const r=contactRule(n);
+    if(!r.ok){for(let i=0;i<3;i++)p[i]+=n[i]*pen;const vn0=dot(v,n);if(vn0<0)for(let i=0;i<3;i++)v[i]-=1.35*vn0*n[i];
+      crash(name+' · '+Math.round(r.ang)+'°'+(CLS.bump?' a '+r.vn.toFixed(1)+' m/s':'')+(r.top?' (hélices)':''));return true;}
+    const vn=dot(v,n),sp=Math.hypot(v[0],v[1],v[2]);
+    if(rozT<=0&&sp>2)pops.push({t:r.kind==='conducto'?'REBOTE · CONDUCTOS':'ROCE · '+name,life:0.7,c:'#ffe14a'});
+    rozT=0.8;
+    for(let i=0;i<3;i++)p[i]+=n[i]*pen;
+    if(vn<0){const e=r.kind==='conducto'?0.45:(vn<-2?0.3:0);for(let i=0;i<3;i++)v[i]-=(1+e)*vn*n[i];}
+    const fr=Math.exp(-2.5/180),vn2=dot(v,n);for(let i=0;i<3;i++)v[i]=(v[i]-vn2*n[i])*fr+vn2*n[i];
+    return false;
+  }
+  for(let i=0;i<3;i++)p[i]+=n[i]*pen;
+  const vn=dot(v,n);if(vn<0)for(let i=0;i<3;i++)v[i]-=1.4*vn*n[i];
+  return false;
 }
 function collide(){
-  const p=D.p,v=D.v,lim=[CW,CH,CD];
-  if(p[1]<RD&&activePads().some(i=>Math.abs(p[0]-PADS[i].x)<2.2&&Math.abs(p[2]-PADS[i].z)<2.2)){
-    if(v[1]<-5&&mode!=='practice'){crash('ATERRIZAJE BRUSCO');return true;}
-    p[1]=RD;if(v[1]<0)v[1]=0;v[0]*=0.9;v[2]*=0.9;
-  }
-  if(p[1]<RD){ // suelo: se tolera el contacto si el CUERPO del dron va inclinado <= 23º respecto al suelo
-    const hs=Math.hypot(v[0],v[2]),up=qr(D.q,[0,1,0]),ang=Math.acos(clamp(up[1],-1,1))*180/Math.PI;
-    if(ang<=23){
-      p[1]=RD;if(v[1]<0)v[1]=-v[1]*(v[1]<-2?0.3:0);   // rebote suave si llega rápido
-      const fr=Math.exp(-2.5/180);v[0]*=fr;v[2]*=fr;
-      if(rozT<=0&&hs>2){pops.push({t:'ROCE',life:0.7,c:'#ffe14a'});}
-      rozT=0.8;
-    }else if(mode!=='practice'){crash('SUELO · '+Math.round(ang)+'°');return true;}
-  }
+  const p=D.p,lim=[CW,CH,CD],nm=[['PARED','PARED'],['SUELO','TECHO'],['PARED','PARED']];
   for(let i=0;i<3;i++){
-    if(p[i]<RD||p[i]>lim[i]-RD){
-      if(mode!=='practice'){crash(i===1?(p[1]<RD?'SUELO':'TECHO'):'PARED');return true;}
-      if(p[i]<RD){p[i]=RD;if(v[i]<0)v[i]*=-0.4;}else{p[i]=lim[i]-RD;if(v[i]>0)v[i]*=-0.4;}
-    }
+    if(p[i]<RD){const n=[0,0,0];n[i]=1;if(contact(n,RD-p[i],nm[i][0]))return true;}
+    else if(p[i]>lim[i]-RD){const n=[0,0,0];n[i]=-1;if(contact(n,p[i]-(lim[i]-RD),nm[i][1]))return true;}
   }
   for(const pr of prisms){
     const b=pr.b;
     const c=[clamp(p[0],b[0],b[3]),clamp(p[1],b[1],b[4]),clamp(p[2],b[2],b[5])];
     const d=sub(p,c),l=Math.hypot(d[0],d[1],d[2]);
     if(l<RD){
-      if(mode!=='practice'){crash('BLOQUE');return true;}
       let n;
       if(l>1e-4)n=mul(d,1/l);
       else{let best=1e9;n=[0,1,0];
         for(let i=0;i<3;i++){const a=p[i]-b[i],z=b[i+3]-p[i];
           if(a<best){best=a;n=[0,0,0];n[i]=-1;}if(z<best){best=z;n=[0,0,0];n[i]=1;}}}
-      const pen=RD-l;for(let i=0;i<3;i++)p[i]+=n[i]*pen;
-      const vn=dot(v,n);if(vn<0)for(let i=0;i<3;i++)v[i]-=1.4*vn*n[i];
+      if(contact(n,RD-l,'BLOQUE'))return true;
     }
   }
   return false;
@@ -636,7 +709,52 @@ function gateCheck(prev){
   }
   return false;
 }
+let CRASH='real';try{CRASH=localStorage.getItem('jaula_crash')||'real';}catch(e){}
+let parts=[];   // hélice suelta (segmentos con su propia física)
 function crash(why){
+  if(CRASH==='real'&&st!=='fall'){
+    lastCrash=why;
+    // pierde la hélice que va por delante en el golpe
+    let best=-1e9,li=0;
+    for(let i=0;i<4;i++){const mp=qr(D.q,[MOT[i][0],0,MOT[i][1]]),d=dot(mp,D.v);if(d>best){best=d;li=i;}}
+    D.lost=li;D.fallT=0;parts=[];
+    const segsL=DRONE.filter(g=>g[3]===li);
+    if(segsL.length){const c0=segsL[0][4],cw=add(D.p,qr(D.q,c0));
+      parts.push({p:cw,v:add(mul(D.v,0.5),[rnd(-3,3),rnd(2,6),rnd(-3,3)]),q:D.q.slice(),ax:qn([0,rnd(-1,1),rnd(-1,1),rnd(-1,1)]),r:rnd(18,35),segs:segsL.map(g=>[sub(g[0],c0),sub(g[1],c0)])});}
+    st='fall';flashT=0.25;sfxSnap();
+    msg('¡HÉLICE ROTA! · '+why,'#ff8a2a');
+    return;
+  }
+  breakup(why);
+}
+function fallStep(dt){ // dron sin una hélice: el control intenta corregir, gira sin remedio y cae
+  D.fallT+=dt;
+  const n=Math.max(1,Math.ceil(dt*240)),h=dt/n,m=MOT[D.lost];
+  for(let k=0;k<n;k++){
+    const t=D.fallT+k*h;
+    // par descompensado: vuelca hacia el motor perdido y entra en barrena de guiñada
+    const wt=[m[1]*7+Math.sin(t*31)*4,-m[2]*16+Math.sin(t*17)*3,-m[0]*7+Math.cos(t*27)*4];
+    const kk=1-Math.exp(-h/0.15);for(let i=0;i<3;i++)D.w[i]+=(wt[i]-D.w[i])*kk;
+    D.q=qn(qm(D.q,[1,D.w[0]*h/2,D.w[1]*h/2,D.w[2]*h/2]));
+    const up=qr(D.q,[0,1,0]),T=TMAX*0.5*(0.55+0.45*Math.sin(t*23)*Math.sin(t*7.3)),v=D.v;
+    const sp=Math.hypot(v[0],v[1],v[2]),dr=C1+C2*sp;
+    for(let i=0;i<3;i++){v[i]+=(up[i]*T-(i===1?G:0)-v[i]*dr*(i===1?CLS.vd:1))*h;D.p[i]+=v[i]*h;}
+    // se rompe al tocar cualquier cosa
+    const p=D.p;for(let i=0;i<3;i++){const L=[CW,CH,CD][i];if(D.fallT<0.25&&(p[i]<RD||p[i]>L-RD)){p[i]=clamp(p[i],RD,L-RD);v[i]*=-0.4;}}
+    let hit=D.fallT>=0.25&&(p[0]<RD||p[1]<RD||p[2]<RD||p[0]>CW-RD||p[1]>CH-RD||p[2]>CD-RD);
+    if(!hit&&D.fallT>=0.25)for(const pr of prisms)if(inBox(p,pr.b,RD*0.7)){hit=true;break;}
+    if(hit||D.fallT>3.2){for(let i=0;i<3;i++)p[i]=clamp(p[i],RD,[CW,CH,CD][i]-RD);breakup(lastCrash,true);return;}
+  }
+  for(let i=0;i<4;i++)D.mot[i]=i===D.lost?1:clamp(0.35+0.65*Math.abs(Math.sin(D.fallT*(9+i*3.7)+i)),0,1); // motores rugiendo a tirones
+  updParts(dt);
+  trailT+=dt;if(trailT>0.035){trailT=0;trail.push(D.p.slice());if(trail.length>80)trail.shift();}
+}
+function updParts(dt){
+  for(const pt of parts){pt.v[1]-=G*dt;for(let i=0;i<3;i++){pt.v[i]*=(1-0.5*dt);pt.p[i]+=pt.v[i]*dt;}
+    if(pt.p[1]<0.02){pt.p[1]=0.02;pt.v[1]*=-0.3;pt.v[0]*=0.7;pt.v[2]*=0.7;pt.r*=0.8;}
+    pt.q=qn(qm(qa(pt.ax[1],pt.ax[2],pt.ax[3],pt.r*dt),pt.q));}
+}
+function breakup(why,fromFall){
   sfxBoom();
   lastCrash=why;
   const q=D.q,p=D.p;
@@ -650,7 +768,7 @@ function crash(why){
     frags.push({m:p.slice(),h:[0,0,0],v:add(mul(D.v,.3),[d[1]*sp,d[2]*sp,d[3]*sp]),spark:true,col:Math.random()<.5?5:2});
   }
   st='dead';deadT=2.2;flashT=0.5;
-  msg('¡IMPACTO! · '+why,'#ff8a2a');
+  if(fromFall)msg('SE ESTRELLA','#ff8a2a');else msg('¡IMPACTO! · '+why,'#ff8a2a');
   if(NET.on)netCrash();
 }
 
@@ -670,7 +788,7 @@ function levelMsg(L){
 }
 function prismInterval(){return level<6?0:Math.max(2,10-(level-6)*2.2);}
 const $=id=>document.getElementById(id);
-function showOv(id){for(const o of['menu','pause','over','cfg','camo','mp','trn'])$(o).classList.toggle('show',o===id);$('hud').style.display=id?'none':'flex';}
+function showOv(id){for(const o of['menu','pause','over','cfg','camo','mp','trn','sens','gyro'])$(o).classList.toggle('show',o===id);$('hud').style.display=id?'none':'flex';}
 function startGame(m){
   mode=m;dur={t5:300,t8:480,t10:600}[m]||0;
   score=0;piecesDone=0;level=1;elapsed=0;prisms=[];pieces=[];frags=[];msgs=[];pops=[];prismT=0;
@@ -683,8 +801,9 @@ function endGame(title){
   st='over';
   let nb='';
   if(mode!=='practice'){
-    if(!best[mode]||score>best[mode]){best[mode]=score;saveBest();nb='¡NUEVO RÉCORD!';}
-    else nb='RÉCORD: '+best[mode];
+    const bk=bestKey(mode);
+    if(!best[bk]||score>best[bk]){best[bk]=score;saveBest();nb='¡NUEVO RÉCORD!';}
+    else nb='RÉCORD: '+best[bk];
   }
   $('oT').textContent=title;$('oT').className='big'+(title==='DESTRUIDO'?' or':'');
   $('oS').textContent=score;$('oB').textContent=nb+(mode==='ext'?' · NIVEL '+level:'');
@@ -692,10 +811,10 @@ function endGame(title){
 }
 function togglePause(){
   if(NET.on){ // en red el mundo no se detiene: la pausa solo abre el menú
-    if(NET.race&&(st==='play'||st==='countdown'||st==='dead'||st==='out'))showOv($('pause').classList.contains('show')?null:'pause');
+    if(NET.race&&(st==='play'||st==='countdown'||st==='dead'||st==='out')){$('pGy').style.display=gyroMode()?'':'none';showOv($('pause').classList.contains('show')?null:'pause');}
     return;
   }
-  if(st==='play'||st==='countdown'||st==='dead'||st==='demo'||st==='tidle'){if(mode==='train')TR.big=null;prevSt=st;st='paused';showOv('pause');if(mode==='train')$('trnBar').style.display='none';}
+  if(st==='play'||st==='countdown'||st==='dead'||st==='fall'||st==='demo'||st==='tidle'){if(mode==='train')TR.big=null;$('pGy').style.display=gyroMode()?'':'none';prevSt=st;st='paused';showOv('pause');if(mode==='train')$('trnBar').style.display='none';}
   else if(st==='paused'){st=prevSt;showOv(null);if(mode==='train')$('trnBar').style.display='flex';}
 }
 function toggleFlight(){
@@ -711,12 +830,13 @@ function syncHud(){
   $('cA').classList.toggle('sel',dcol==='A');$('cR').classList.toggle('sel',dcol==='R');
   $('fS').classList.toggle('sel',flight==='S');$('fA').classList.toggle('sel',flight==='A');
 }
-function menuBest(){for(const m of['t5','t8','t10','ext'])$('b_'+m).textContent=best[m]?'récord '+best[m]:'—';}
-document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{audioInit();startGame(b.dataset.m);}));
+const bestKey=m=>CLS.id==='orig'?m:m+'_'+CLS.id;
+function menuBest(){for(const m of['t5','t8','t10','ext']){const b=best[bestKey(m)];$('b_'+m).textContent=b?'récord '+b:'—';}clsSync();}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{audioInit();withGyro(()=>startGame(b.dataset.m));}));
 $('fS').onclick=()=>{flight='S';syncHud();};$('fA').onclick=()=>{flight='A';syncHud();};
 $('bP').onclick=togglePause;$('bM').onclick=toggleFlight;$('bC').onclick=toggleCam;
-$('pC').onclick=togglePause;$('pR').onclick=()=>{if(mode==='train'){st='tidle';showOv(null);$('trnBar').style.display='flex';trainStop();return;}startGame(mode);};$('pX').onclick=()=>{if(NET.on){mpLeave();return;}if(mode==='train'){trainExit();showOv('menu');return;}st='menu';menuBest();showOv('menu');};
-$('oR').onclick=()=>{if(NET.on){mpReady();return;}startGame(mode);};$('oX').onclick=()=>{if(NET.on){mpLeave();return;}st='menu';menuBest();showOv('menu');};
+$('pC').onclick=togglePause;$('pR').onclick=()=>{if(mode==='train'){st='tidle';showOv(null);$('trnBar').style.display='flex';trainStop();return;}withGyro(()=>startGame(mode));};$('pX').onclick=()=>{if(NET.on){mpLeave();return;}if(mode==='train'){trainExit();showOv('menu');return;}st='menu';menuBest();showOv('menu');};
+$('oR').onclick=()=>{if(NET.on){mpReady();return;}withGyro(()=>startGame(mode));};$('oX').onclick=()=>{if(NET.on){mpLeave();return;}st='menu';menuBest();showOv('menu');};
 const setCol=c=>{dcol=c;applyCol();try{localStorage.setItem('jaula_col',c);}catch(e){}syncHud();};
 $('cA').onclick=()=>setCol('A');$('cR').onclick=()=>setCol('R');
 menuBest();syncHud();
@@ -738,7 +858,13 @@ function update(dt){
     if(cd<=0){st='play';NET.invT=NET.on?1.5:0;msg(elapsed?'¡DESPEGA!':'¡YA! · SUBE GAS PARA DESPEGAR');}
     return;
   }
+  if(st==='fall'){
+    if(dur){elapsed+=dt;if(!NET.on){updLevel();if(elapsed>=dur){endGame('TIEMPO');return;}}else if(NET.host)updLevel();}
+    else if(NET.on)elapsed+=dt;
+    fallStep(dt);return;
+  }
   if(st==='dead'){
+    updParts(dt);
     for(const f of frags){
       f.v[1]-=G*dt;for(let i=0;i<3;i++)f.v[i]*=(1-0.6*dt);
       f.m=add(f.m,mul(f.v,dt));
@@ -783,7 +909,7 @@ function demo(dt){ // cámara orbitando la jaula en el menú
 /* ============ CÁMARA ============ */
 function updCamera(dt){
   if(st==='menu')return;
-  if(camMode===1&&st!=='dead'&&st!=='out'){
+  if(camMode===1&&st!=='dead'&&st!=='out'&&st!=='fall'){
     camQ=qm(D.q,qa(1,0,0,CAMSET.tilt*Math.PI/180));camP=add(D.p,qr(D.q,[0,0.06,-0.05]));return;
   }
   const f=qr(D.q,[0,0,-1]);
@@ -795,11 +921,11 @@ function updCamera(dt){
   if(flight==='S'||st==='countdown'){
     const qy=qa(0,1,0,camYaw);
     camQ=qs(camQ,qm(qy,qa(1,0,0,(CAMSET.tilt-31)*Math.PI/180)),1-Math.exp(-dt*8));
-    if(st!=='dead'&&st!=='out')camP=add(D.p,qr(qy,[0,1.1,3.0]));
+    if(st!=='dead'&&st!=='out')camP=add(D.p,qr(qy,[0,1.1*CLS.cam,3.0*CLS.cam]));
   }else{
     const tq=qm(D.q,qa(1,0,0,CAMSET.tilt*Math.PI/180));
     camQ=qs(camQ,tq,1-Math.exp(-dt*5));
-    if(st!=='dead'&&st!=='out'){const back=qr(camQ,[0,0.7,2.7]);camP=add(D.p,back);}
+    if(st!=='dead'&&st!=='out'){const back=qr(camQ,[0,0.7*CLS.cam,2.7*CLS.cam]);camP=add(D.p,back);}
   }
   camP=[clamp(camP[0],0.3,CW-0.3),clamp(camP[1],0.3,CH-0.3),clamp(camP[2],0.3,CD-0.3)];
 }
@@ -839,12 +965,12 @@ function drawWorld(){
         continue;
       }
       const camSide=dot(sub(camP,s.c),s.nn)>0;
-      const gf=add(s.c,mul(s.nn,0.18)),of=sub(s.c,mul(s.nn,0.18));
+      const gf=add(s.c,mul(s.nn,HS*0.09)),of=sub(s.c,mul(s.nn,HS*0.09));
       const A=quad(gf,pc.u,pc.v,HS,1,camSide?undefined:-2);
-      if(!pc.goal)quad(gf,pc.u,pc.v,HS-0.35,1,camSide?-1:-3);
+      if(!pc.goal)quad(gf,pc.u,pc.v,HS*0.82,1,camSide?-1:-3);
       const B=quad(of,pc.u,pc.v,HS,2,camSide?-2:undefined);
-      const xa=add(mul(pc.u,.5),mul(pc.v,.5)),xb=sub(mul(pc.u,.5),mul(pc.v,.5));
-      if(pc.goal)drawWord('GOAL',gf,[s.nn[2],0,-s.nn[0]],[0,1,0],0.85,3);
+      const xa=add(mul(pc.u,HS*.25),mul(pc.v,HS*.25)),xb=sub(mul(pc.u,HS*.25),mul(pc.v,HS*.25));
+      if(pc.goal)drawWord('GOAL',gf,[s.nn[2],0,-s.nn[0]],[0,1,0],HS*0.42,3);
       else{segv(sub(of,xa),add(of,xa),2,camSide?-3:-1);segv(sub(of,xb),add(of,xb),2,camSide?-3:-1);}
       for(let i=0;i<4;i++)segv(A[i],B[i],7);
     }
@@ -859,8 +985,10 @@ function drawWorld(){
   // dron
   drawRemote();drawTrainWorld();
   if(st!=='dead'&&st!=='menu'&&st!=='out'&&!(camMode===1)&&!(NET.invT>0&&(performance.now()/90|0)%2)){
-    for(const s of DRONE)segv(add(D.p,qr(D.q,s[0])),add(D.p,qr(D.q,s[1])),s[2]);
+    const lost=st==='fall'?D.lost:-9;
+    for(const s of DRONE)if(s[3]!==lost||lost<0)segv(add(D.p,qr(D.q,s[0])),add(D.p,qr(D.q,s[1])),s[2]);
   }
+  for(const pt of parts)for(const g of pt.segs)segv(add(pt.p,qr(pt.q,g[0])),add(pt.p,qr(pt.q,g[1])),4);
   if(st==='dead'){
     const life=clamp(deadT/2.2,0,1),k=Math.min(NB-1,Math.floor(life*NB));
     for(const f of frags){
@@ -933,7 +1061,7 @@ function drawStick(s){
 function drawHud(){
   const sc=clamp(Math.min(W,H)/420,0.75,1.4);
   if(st!=='menu'&&mode==='train'){
-    drawTrainHud(sc);drawMap();
+    drawTrainHud(sc);drawMap();drawThrottleBar();
     if(st==='countdown')txt(String(Math.ceil(cd)),W/2,H*0.4,70*sc,'#ffe14a');
   }
   else if(st!=='menu'){
@@ -949,7 +1077,7 @@ function drawHud(){
     const sp=Math.hypot(D.v[0],D.v[1],D.v[2]);
     txt((flight==='S'?'ESTABLE':'ACRO')+'  ·  '+sp.toFixed(1)+' m/s  ·  ALT '+D.p[1].toFixed(1),W/2,H-16*sc,12*sc,'#4fbf72');
     drawMap();
-    drawStick(sticks.L);drawStick(sticks.R);
+    drawStick(sticks.L);drawStick(sticks.R);drawThrottleBar();
     if(st==='countdown'){
       const n=Math.ceil(cd);txt(String(n),W/2,H*0.4,70*sc,'#ffe14a');
       if(!elapsed&&mode!=='practice')txt('ENTRA SIEMPRE POR LA CARA VERDE',W/2,H*0.4+56*sc,13*sc,'#7dffa0');
@@ -1041,7 +1169,7 @@ function cfgFrame(dt){
     }
   }
 }
-function visibleOv(){for(const o of['menu','pause','over','cfg','camo','mp','trn'])if($(o).classList.contains('show'))return $(o);return null;}
+function visibleOv(){for(const o of['menu','pause','over','cfg','camo','mp','trn','sens','gyro'])if($(o).classList.contains('show'))return $(o);return null;}
 function focList(){const o=visibleOv();return o?[...o.querySelectorAll('button,input[type=range]')]:[];}
 function setFoc(i){const L=focList();for(const b of document.querySelectorAll('.foc'))b.classList.remove('foc');
   if(!L.length){foc=-1;return;}foc=(i+L.length)%L.length;L[foc].classList.add('foc');L[foc].scrollIntoView({block:'nearest'});}
@@ -1084,13 +1212,15 @@ function pollPad(dt){
 }
 let camFrom='menu';
 function volSync(){$('mMu').value=Math.round(VOL.mus*100);$('mFx').value=Math.round(VOL.sfx*100);$('mMuV').textContent=Math.round(VOL.mus*100)+'%';$('mFxV').textContent=Math.round(VOL.sfx*100)+'%';}
-function camSync(){volSync();$('sMu').value=Math.round(VOL.mus*100);$('sFx').value=Math.round(VOL.sfx*100);$('vMu').textContent=Math.round(VOL.mus*100)+'%';$('vFx').textContent=Math.round(VOL.sfx*100)+'%';$('sG').value=GMUL;$('vG').textContent=GMUL.toFixed(1).replace('.',',')+'× · '+G.toFixed(1).replace('.',',')+' m/s²';$('sF').value=CAMSET.fov;$('sT').value=CAMSET.tilt;$('vF').textContent=CAMSET.fov+'°';$('vT').textContent=(CAMSET.tilt>0?'+':'')+CAMSET.tilt+'°';}
+function camSync(){volSync();$('crR').classList.toggle('sel',CRASH==='real');$('crE').classList.toggle('sel',CRASH!=='real');$('sMu').value=Math.round(VOL.mus*100);$('sFx').value=Math.round(VOL.sfx*100);$('vMu').textContent=Math.round(VOL.mus*100)+'%';$('vFx').textContent=Math.round(VOL.sfx*100)+'%';$('sG').value=GMUL;$('vG').textContent=GMUL.toFixed(1).replace('.',',')+'× · '+G.toFixed(1).replace('.',',')+' m/s²';$('sF').value=CAMSET.fov;$('sT').value=CAMSET.tilt;$('vF').textContent=CAMSET.fov+'°';$('vT').textContent=(CAMSET.tilt>0?'+':'')+CAMSET.tilt+'°';}
 function camSet(){CAMSET={fov:+$('sF').value,tilt:+$('sT').value};try{localStorage.setItem('jaula_cam',JSON.stringify(CAMSET));}catch(e){}resize();camSync();}
 $('sG').oninput=()=>{setGrav(+$('sG').value);camSync();};
 $('sF').oninput=camSet;$('sT').oninput=camSet;
 $('camRst').onclick=()=>{$('sF').value=120;$('sT').value=20;setGrav(1.8);setVol(0.6,1);camSet();};
 $('mMu').oninput=()=>{setVol(+$('mMu').value/100,VOL.sfx);volSync();};
 $('mFx').oninput=()=>{setVol(VOL.mus,+$('mFx').value/100);volSync();};
+const setCrash=c=>{CRASH=c;try{localStorage.setItem('jaula_crash',c);}catch(e){}camSync();};
+$('crR').onclick=()=>setCrash('real');$('crE').onclick=()=>setCrash('boom');
 $('sMu').oninput=()=>{setVol(+$('sMu').value/100,VOL.sfx);camSync();};
 $('sFx').oninput=()=>{setVol(VOL.mus,+$('sFx').value/100);camSync();};
 $('camBack').onclick=()=>showOv(camFrom);
@@ -1157,13 +1287,13 @@ function audioInit(){
 }
 function audioFrame(){
   if(!AC)return;
-  const t=AC.currentTime,on=(st==='play'||st==='countdown');
+  const t=AC.currentTime,on=(st==='play'||st==='countdown'||st==='fall');
   let avg=0;
   for(let i=0;i<4;i++){
     const m=mots[i];
     const r=on?Math.max(st==='countdown'?0.06:0.1,D.mot[i]):0;  // ralentí con motores armados
     avg+=r/4;
-    const f=(140+840*Math.pow(r,0.8))*m.det*(1+0.004*Math.sin(t*37+i*1.7));
+    const f=(140+840*Math.pow(r,0.8))*CLS.snd*m.det*(1+0.004*Math.sin(t*37+i*1.7));
     m.o.frequency.setTargetAtTime(f,t,0.03);m.o2.frequency.setTargetAtTime(f*2.01,t,0.03);
     m.g.gain.setTargetAtTime(on?0.035+0.09*r:0,t,on?0.04:0.15);
   }
@@ -1175,6 +1305,13 @@ function sfxBoom(){
   const s=AC.createBufferSource();s.buffer=noiseBuf(1.4);
   const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(2500,t);f.frequency.exponentialRampToValueAtTime(120,t+1.2);
   const g=AC.createGain();g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.001,t+1.3);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t);
+}
+function sfxSnap(){
+  if(!AC)return;const t=AC.currentTime;
+  const s=AC.createBufferSource();s.buffer=noiseBuf(0.25);
+  const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;
+  const g=AC.createGain();g.gain.setValueAtTime(0.7,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
   s.connect(f);f.connect(g);g.connect(master);s.start(t);
 }
 function sfxGate(){
@@ -1367,7 +1504,7 @@ function hostStartRace(){
   pieces=[];prisms=[];PID=0;level=1;elapsed=0;piecesDone=0;myPad=0;resetDrone();
   for(const s of part){const P=NET.pl[s];P.rp=[PADS[s-1].x,RD,PADS[s-1].z];} // para que las puertas no salgan encima de nadie
   fillPieces();
-  const go={t:'go',mode:NET.mode,part,grav:GMUL,pc:serPieces()};
+  const go={t:'go',mode:NET.mode,part,grav:GMUL,cls:CLS.id,pc:serPieces()};
   broadcast(go);beginRace(go);
 }
 function award(slot,pc,q){
@@ -1447,10 +1584,12 @@ function deserPieces(list,old){
 function beginRace(d){
   NET.part=d.part.slice();NET.phase='race';NET.race=true;NET.invT=0;
   mode=d.mode;dur={t5:300,t8:480,t10:600}[mode]||0;
-  setGrav(d.grav,true);
+  if(NET.myCls===undefined)NET.myCls=CLS.id;
+  setClass(d.cls||'orig',true);setGrav(d.grav,true);
   score=0;piecesDone=0;level=1;elapsed=0;prisms=[];frags=[];msgs=[];pops=[];prismT=0;rfr=[];
   for(const s of d.part){const P=NET.pl[s]||(NET.pl[s]=mkPl(s));Object.assign(P,{score:0,alive:true,out:false,ready:false,trail:[],p:null,rp:s===NET.slot?null:[PADS[s-1].x,RD,PADS[s-1].z],rq:qa(0,1,0,PADS[s-1].yaw)});}
   myPad=NET.slot-1;COL[4]=PCOL[myPad][0];COL[8]=PCOL[myPad][1];
+  if(gyroMode()){gyroCenter();msg('GIROSCOPIO CENTRADO · recéntralo en la pausa');}
   resetDrone();
   if(!NET.host)pieces=deserPieces(d.pc,[]);
   $('pR').style.display='none';$('pX').textContent='SALIR DE LA SALA';
@@ -1512,7 +1651,7 @@ function netUpdate(dt){
   if(!NET.race)return;
   NET.sendT+=dt;
   if(NET.sendT>=0.05){NET.sendT=0;
-    const me={p:D.p.map(r2),v:D.v.map(r2),q:D.q.map(r3),a:(st==='play'||st==='countdown')?1:0,i:NET.invT>0||st==='countdown'?1:0};
+    const me={p:D.p.map(r2),v:D.v.map(r2),q:D.q.map(r3),a:(st==='play'||st==='countdown'||st==='fall')?1:0,i:NET.invT>0||st==='countdown'||st==='fall'?1:0};
     if(NET.host){NET.pl[1].alive=!!me.a;const ps={1:me};
       for(const s of NET.part){if(s===1)continue;const P=NET.pl[s];if(P&&P.p)ps[s]={p:P.p,v:P.v,q:P.q,a:P.alive?1:0,i:P.inv?1:0};}
       broadcast({t:'S',ps});}
@@ -1553,7 +1692,7 @@ function mpLeave(reason){
   const pe=NET.peer;setTimeout(()=>{try{pe&&pe.destroy();}catch(_){}},150);
   if(NET.startT)clearTimeout(NET.startT);if(NET.endT)clearTimeout(NET.endT);
   Object.assign(NET,{on:false,host:false,peer:null,hostConn:null,conns:{},pl:{},race:false,phase:'',part:[],lob:null,startT:null,endT:null,endSc:null,invT:0});
-  setGrav(NET.myGrav,true);applyCol();myPad=0;pieces=[];prisms=[];rfr=[];
+  if(NET.myCls!==undefined){setClass(NET.myCls,true);NET.myCls=undefined;}setGrav(NET.myGrav,true);applyCol();myPad=0;pieces=[];prisms=[];rfr=[];
   $('pR').style.display='';$('pX').textContent='MENÚ';$('oR').textContent='OTRA VEZ';$('oX').textContent='MENÚ';$('oR').disabled=false;$('oS').style.color='';$('oTab').innerHTML='';
   try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(_){}
   st='menu';menuBest();showOv('menu');
@@ -1582,11 +1721,11 @@ function angleSticks(yaw,pitchFwd,roll){ // mandos ACRO que llevan el dron a una
   const qt=qm(qm(qa(0,1,0,yaw),qa(1,0,0,-pitchFwd)),qa(0,0,1,roll));
   let e=qm(qc(D.q),qt);if(e[0]<0)e=[-e[0],-e[1],-e[2],-e[3]];
   let w=[e[1]*14,e[2]*14,e[3]*14];const l=Math.hypot(w[0],w[1],w[2]);if(l>6)w=mul(w,6/l);
-  return{ry:invexpo(-w[0]/RATE),lx:invexpo(-w[1]/YRATE),rx:invexpo(-w[2]/RATE)};
+  return{ry:invRate(-w[0],'p'),lx:invRate(-w[1],'y'),rx:invRate(-w[2],'r')};
 }
-const throttleFor=Td=>{const r=Td/G;return clamp(r>=1?(r-1)/1.5:r-1,-1,1);};
+const throttleFor=Td=>{const r=Td/G;return clamp(r>=1?(r-1)/(CLS.tw-1):r-1,-1,1);};
 function altThrust(h){const up=qr(D.q,[0,1,0]),sp=Math.hypot(D.v[0],D.v[1],D.v[2]);
-  return(G+6*(h-D.p[1])-3.5*D.v[1]+(C1+C2*sp)*D.v[1]*0.4)/Math.max(up[1],0.4);}
+  return(G+6*(h-D.p[1])-3.5*D.v[1]+(C1+C2*sp)*D.v[1]*CLS.vd)/Math.max(up[1],0.4);}
 
 function qFromAxes(x,y,z){ // cuaternión desde ejes del cuerpo (columnas de la matriz)
   const m00=x[0],m11=y[1],m22=z[2],tr=m00+m11+m22;let q;
@@ -1601,11 +1740,16 @@ const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]
 // Trayectoria de referencia del looping: arranque suave, recta, looping helicoidal (se desplaza a la derecha) y salida recta
 function loopRef(){
   // despegue desde el cuadro amarillo (subida suave) + aceleración hacia delante, recta, looping helicoidal y salida
-  const C=TR.course,V=10,Tr=1.5,zP=C.zA+1,y0=RD,Tcl=1.8,tf=0.9;
-  const r=clamp(V*V/(1.25*G),2.8,8.5),w=V/r,Tl=2*Math.PI/w;
-  const shift=4*2*Math.PI/(2*Math.PI-Math.asin(Math.min(0.9,1/r)));
+  const C=TR.course,Tr=1.5,zP=C.zA+1,y0=RD,Tcl=2.4,tf=2.6,rmax=(CH-2.5-C.h)/2;
+  let V=Math.min(10,0.5*vTop()),r=clamp(V*V/(1.25*G),2.2,rmax);
+  const drag=v=>C1*v+C2*v*v,acMax=Math.sqrt(Math.max(0,(0.88*CLS.tw*G)**2-drag(V)**2))-G;
+  if(V*V/r>acMax)V=Math.sqrt(Math.max(1.1*G,acMax)*r);
+  if(V*V/r<1.1*G)r=Math.max(2.2,V*V/(1.1*G));
+  const w=V/r,Tl=2*Math.PI/w;
+  const shift=2*HS*2*Math.PI/(2*Math.PI-Math.asin(Math.min(0.9,1/r)));
   const dR=0.5*V*Tr,Tc=Math.max(0.3,(zP-C.zS-dR)/V),t0=tf+Tr+Tc,t1=t0+Tl;
-  const yAt=t=>{if(t>=Tcl)return[C.h,0,0];const s=t/Tcl,dh=C.h-y0;return[y0+dh*(3*s*s-2*s*s*s),dh*(6*s-6*s*s)/Tcl,dh*(6-12*s)/(Tcl*Tcl)];};
+  const yAt=t=>{if(t>=Tcl)return[C.h,0,0];const s=t/Tcl,dh=C.h-y0,s2=s*s,s3=s2*s; // subida vertical suave (quíntica: arranca y llega sin tirones)
+    return[y0+dh*(10*s3-15*s3*s+6*s3*s2),dh*(30*s2-60*s3+30*s3*s)/Tcl,dh*(60*s-180*s2+120*s3)/(Tcl*Tcl)];};
   const at=t=>{
     if(t<t0){const Y=yAt(t),u=t-tf;let z,vz,az;
       if(u<0){z=C.zS;vz=0;az=0;}
@@ -1622,15 +1766,15 @@ function loopRef(){
 function trackSticks(rf){ // piloto automático: sigue la referencia y devuelve los mandos ACRO
   const Kp=10,Kd=6,v=D.v,sp=Math.hypot(v[0],v[1],v[2]),dr=C1+C2*sp;
   const a=add(rf.a,add(mul(sub(rf.p,D.p),Kp),mul(sub(rf.v,v),Kd)));
-  const F=[a[0]+v[0]*dr,a[1]+G+v[1]*dr*0.4,a[2]+v[2]*dr];
+  const F=[a[0]+v[0]*dr,a[1]+G+v[1]*dr*CLS.vd,a[2]+v[2]*dr];
   const Tn=Math.hypot(F[0],F[1],F[2])||1,yb=mul(F,1/Tn);
-  let vr=Math.hypot(rf.v[0],rf.v[1],rf.v[2])>0.5?nrm(rf.v):[0,0,1];
+  let vr=Math.hypot(rf.v[0],rf.v[2])>1?nrm(rf.v):[0,0,1]; // al subir en vertical el morro mira siempre al frente
   let f=sub(vr,mul(yb,dot(vr,yb)));if(Math.hypot(f[0],f[1],f[2])<1e-3)f=qr(D.q,[0,0,-1]);f=nrm(f);
   const zb=mul(f,-1),xb=nrm(cross(yb,zb)),zb2=cross(xb,yb);
   const qd=qFromAxes(xb,yb,zb2);
   let e=qm(qc(D.q),qd);if(e[0]<0)e=[-e[0],-e[1],-e[2],-e[3]];
   let w=[e[1]*16,e[2]*16,e[3]*16];const l=Math.hypot(w[0],w[1],w[2]);if(l>9)w=mul(w,9/l);
-  return{lx:invexpo(-w[1]/YRATE),ly:throttleFor(Math.min(Tn,TMAX)),rx:invexpo(-w[2]/RATE),ry:invexpo(-w[0]/RATE),t01:-1};
+  return{lx:invRate(-w[1],'y'),ly:throttleFor(Math.min(Tn,TMAX)),rx:invRate(-w[2],'r'),ry:invRate(-w[0],'p'),t01:-1};
 }
 function trainSim(){
   const sv={p:D.p,v:D.v,q:D.q,w:D.w,T:D.T,mot:D.mot,yawT:D.yawT},sf=flight;flight='A';
@@ -1659,20 +1803,22 @@ function trainBuild(){
   rec.pathS=[rec.path[0]];
   for(const p of rec.path){const q=rec.pathS[rec.pathS.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>=0.3)rec.pathS.push(p);}
   const gn=mul([rec.goal.v[0],0,rec.goal.v[2]],-1/Math.hypot(rec.goal.v[0],rec.goal.v[2]));
-  rec.gates=[{c:rec.crossA,n:[0,0,-1]},{c:rec.crossB,n:[0,0,-1]},{c:rec.goal.p,n:gn,goal:true}];
+  const A=rec.crossA.slice(),B=[A[0]-2*HS,A[1],A[2]];      // pareja idéntica a las del juego: misma altura, borde común
+  if(Math.abs(rec.crossB[0]-B[0])>HS-0.4||Math.abs(rec.crossB[1]-B[1])>HS-0.4)return null;
+  rec.pair=[A,B];rec.goalG={c:rec.goal.p,n:gn};
   return rec;
 }
 function trainPieces(){
-  pieces=TR.rec.gates.map((g,i)=>{
-    const n=g.n,u=[n[2],0,-n[0]],v=[0,1,0];
-    const bb=[g.c[0]-HS,g.c[1]-HS,g.c[2]-HS,g.c[0]+HS,g.c[1]+HS,g.c[2]+HS];
-    return{id:900+i,o:g.c,u,v,n,sq:[{c:g.c,nn:n,done:false,dt:0}],bb,k:1,pl:'V',fade:0,dying:false,goal:!!g.goal,tg:i};
-  });
+  const[A,B]=TR.rec.pair,n=[0,0,-1],o=mul(add(A,B),0.5);
+  const g=TR.rec.goalG,gu=[g.n[2],0,-g.n[0]];
+  const box=(c,e)=>[c[0]-e[0],c[1]-e[1],c[2]-e[2],c[0]+e[0],c[1]+e[1],c[2]+e[2]];
+  pieces=[{id:900,o,u:[-1,0,0],v:[0,1,0],n,sq:[{c:A,nn:n,done:false,dt:0,tg:0},{c:B,nn:n,done:false,dt:0,tg:1}],bb:box(o,[2*HS,HS,HS]),k:2,pl:'V',fade:0,dying:false,goal:false},
+          {id:902,o:g.c,u:gu,v:[0,1,0],n:g.n,sq:[{c:g.c,nn:g.n,done:false,dt:0,tg:2}],bb:box(g.c,[HS,HS,HS]),k:1,pl:'V',fade:0,dying:false,goal:true}];
 }
 function trainResetDrone(){
   const C=TR.course;
   D.p=[C.xA,RD,C.zS];D.v=[0,0,0];D.q=qa(0,1,0,Math.PI);D.w=[0,0,0];D.T=G;D.mot=[0,0,0,0];D.yawT=Math.PI;
-  camQ=D.q.slice();camYaw=Math.PI;trail=[];TR.acc=0;TR.i=0;TR.t=0;TR.pp=[];TR.ppT=0;TR.gates=0;
+  camQ=D.q.slice();camYaw=Math.PI;trail=[];parts=[];TR.acc=0;TR.i=0;TR.t=0;TR.pp=[];TR.ppT=0;TR.gates=0;
   TR.cur={lx:0,ly:0,rx:0,ry:0};trainPieces();
 }
 
@@ -1680,7 +1826,7 @@ function trainResetDrone(){
 function trainList(){
   let h='';
   for(const m of TRAIN){
-    const b=TR.best[m.id];
+    const b=TR.best[bestKey(m.id)];
     h+='<button class="trw'+(m.soon?' soon':'')+'" data-tr="'+m.id+'"'+(m.soon?' disabled':'')+'><span class="st">'+'★'.repeat(m.stars)+'<i>'+'★'.repeat(5-m.stars)+'</i></span><span class="tn">'+m.name+'</span><span class="tb">'+(m.soon?'próximamente':b!==undefined?'mejor '+b+' %':'sin intentos')+'</span></button>';
   }
   $('trnList').innerHTML=h;
@@ -1693,7 +1839,7 @@ function trainOpen(id){
   mode='train';TR.id=id;flight='A';syncHud();
   prisms=[];frags=[];msgs=[];pops=[];score=0;level=1;elapsed=0;
   TR.rec=trainBuild();
-  if(!TR.rec){msg('No se pudo generar la maniobra con esta gravedad','#ff8a2a');trainList();return;}
+  if(!TR.rec){msg('No se puede generar el looping con esta gravedad y estas curvas: sube la velocidad máx de pitch/roll','#ff8a2a');trainList();return;}
   trainResetDrone();st='tidle';showOv(null);
   $('trnBar').style.display='flex';
   TR.result=m.desc;trainBarSync();
@@ -1739,7 +1885,7 @@ function trainFinish(how){
   if(how==='crash')line='CHOQUE · '+pc+' % de aproximación · '+g;
   else if(how==='time')line='SIN TERMINAR · '+pc+' % · '+g;
   else line=pc+' % de aproximación · '+me+' s (óptimo '+opt+' s) · '+TR.attempt+(TR.attempt===1?' intento':' intentos');
-  if(how==='goal'&&(TR.best[TR.id]===undefined||pc>TR.best[TR.id])){TR.best[TR.id]=pc;try{localStorage.setItem('jaula_train',JSON.stringify(TR.best));}catch(e){}line+=' · ¡MEJOR MARCA!';}
+  const tk=bestKey(TR.id);if(how==='goal'&&(TR.best[tk]===undefined||pc>TR.best[tk])){TR.best[tk]=pc;try{localStorage.setItem('jaula_train',JSON.stringify(TR.best));}catch(e){}line+=' · ¡MEJOR MARCA!';}
   const rec=line.indexOf('MEJOR')>=0;
   TR.big={pc,sub:me+' s · óptimo '+opt+' s · '+TR.attempt+(TR.attempt===1?' intento':' intentos'),rec};
   TR.result=line;
@@ -1749,7 +1895,9 @@ function trainUpdate(dt){
   for(const pc of pieces)for(const s of pc.sq)s.dt=Math.max(0,s.dt-dt);
   if(st==='tidle'||st==='paused')return;
   if(st==='countdown'){cd-=dt;if(cd<=0){st=TR.next;trainBarSync();}return;}
+  if(st==='fall'){fallStep(dt*TR.speed);return;}
   if(st==='dead'){
+    updParts(dt);
     for(const f of frags){f.v[1]-=G*dt;for(let i=0;i<3;i++)f.v[i]*=(1-0.6*dt);f.m=add(f.m,mul(f.v,dt));
       if(f.m[1]<0){f.m[1]=0;f.v[1]*=-0.4;}if(!f.spark)f.h=qr(qa(f.ax[1],f.ax[2],f.ax[3],f.r*dt),f.h);}
     deadT-=dt;if(deadT<=0)trainFinish('crash');return;
@@ -1774,12 +1922,12 @@ function trainUpdate(dt){
 }
 function trainGate(prev){ // paso por puertas en entrenamiento
   const p=D.p;
-  for(const pc of pieces){const s=pc.sq[0];if(s.done)continue;
+  for(const pc of pieces)for(const s of pc.sq){if(s.done)continue;
     const d0=dot(sub(prev,s.c),s.nn),d1=dot(sub(p,s.c),s.nn);
     if((d0>0&&d1<=0)||(d0<0&&d1>=0)){
       const t=d0/(d0-d1),X=add(prev,mul(sub(p,prev),t)),r=sub(X,s.c);
       if(Math.abs(dot(r,pc.u))<HS&&Math.abs(dot(r,pc.v))<HS){
-        if(d0>0){s.done=true;s.dt=0.5;TR.gates++;sfxGate();pops.push({t:pc.goal?'GOAL':'PUERTA '+(pc.tg+1),life:1,c:'#7dffa0'});
+        if(d0>0){s.done=true;s.dt=0.5;TR.gates++;sfxGate();pops.push({t:pc.goal?'GOAL':'PUERTA '+(s.tg+1),life:1,c:'#7dffa0'});
           if(pc.goal&&st==='play'){TR.pp.push(D.p.slice());trainFinish('goal');return true;}}
         else if(st==='play'){crash('LADO NARANJA');return true;}
       }
@@ -1829,9 +1977,139 @@ function drawTrainHud(sc){
 }
 
 $('mTR').onclick=trainList;$('trnBack').onclick=()=>showOv('menu');
-$('trnStart').onclick=()=>trainGo('play');$('trnDemo').onclick=()=>trainGo('demo');
+$('trnStart').onclick=()=>{if(st==='tidle')withGyro(()=>{$('trnBar').style.display='flex';trainGo('play');});else trainGo('play');};$('trnDemo').onclick=()=>trainGo('demo');
 $('trnList2').onclick=()=>{trainExit();};
 $('trnSp').oninput=()=>{TR.speed=+$('trnSp').value/100;trainBarSync();};
+/* ============ SENSIBILIDAD (rates/expo) Y CONTROL POR GIROSCOPIO ============ */
+const SENS_DEF={rMax:400,rExpo:70,pMax:400,pExpo:70,yMax:230,yExpo:70,tilt:40,touch:'sticks',gR:30,gP:30,gY:35,gExpo:30,gDz:2,giR:0,giP:0,giY:0};
+let SENS=Object.assign({},SENS_DEF);
+try{const s=JSON.parse(localStorage.getItem('jaula_sens')||'null');if(s)SENS=Object.assign({},SENS_DEF,s);}catch(e){}
+const saveSens=()=>{try{localStorage.setItem('jaula_sens',JSON.stringify(SENS));}catch(e){}};
+const expoA=(x,e)=>x*((1-e)+e*x*x);
+// mando (-1..1) -> velocidad de giro (rad/s) según la curva de cada eje: r = roll, p = pitch, y = yaw
+const rateOf=(x,ax)=>expoA(clamp(x,-1,1),SENS[ax+'Expo']/100)*SENS[ax+'Max']*Math.PI/180;
+function invRate(w,ax){const m=SENS[ax+'Max']*Math.PI/180,y=clamp(w,-m,m);let a=-1,b=1;
+  for(let i=0;i<24;i++){const c=(a+b)/2;if(rateOf(c,ax)<y)a=c;else b=c;}return(a+b)/2;}
+const gyroMode=()=>SENS.touch==='gyro';
+
+// --- giroscopio
+const GY={ok:false,q:null,q0:null,listen:false,cb:null};
+function qFromEuler(a,b,g){const d=Math.PI/180;return qm(qm(qa(0,0,1,a*d),qa(1,0,0,b*d)),qa(0,1,0,g*d));}
+function gyroListen(){
+  if(GY.listen)return;GY.listen=true;
+  addEventListener('deviceorientation',e=>{if(e.alpha==null&&e.beta==null&&e.gamma==null)return;
+    GY.q=qFromEuler(e.alpha||0,e.beta||0,e.gamma||0);GY.ok=true;if(!GY.q0)GY.q0=GY.q.slice();},true);
+}
+async function gyroPermission(){ // iPhone pide permiso explícito (siempre dentro de un toque)
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission();}catch(e){}
+  gyroListen();
+}
+function gyroCenter(){if(GY.q)GY.q0=GY.q.slice();}
+function gyroAngles(){ // giro respecto al centro, en grados y en ejes de la pantalla: [x (cabeceo), y (guiñada), z (volante)]
+  if(!GY.q||!GY.q0)return[0,0,0];
+  let r=qm(qc(GY.q0),GY.q);if(r[0]<0)r=[-r[0],-r[1],-r[2],-r[3]];
+  const s=Math.hypot(r[1],r[2],r[3]),k=s>1e-6?2*Math.atan2(s,r[0])/s:2,rv=[r[1]*k,r[2]*k,r[3]*k];
+  let a=0;try{a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);}catch(_){}
+  a*=Math.PI/180;const c=Math.cos(a),sn=Math.sin(a),R=180/Math.PI;
+  return[(c*rv[0]-sn*rv[1])*R,(sn*rv[0]+c*rv[1])*R,rv[2]*R];
+}
+function gCurve(deg,full){const a=Math.abs(deg);if(a<=SENS.gDz)return 0;
+  const x=clamp((a-SENS.gDz)/Math.max(1,full-SENS.gDz),0,1);return Math.sign(deg)*expoA(x,SENS.gExpo/100);}
+function gyroSticks(){const g=gyroAngles();
+  return{rx:gCurve(-g[2],SENS.gR)*(SENS.giR?-1:1),ry:gCurve(-g[0],SENS.gP)*(SENS.giP?-1:1),lx:gCurve(-g[1],SENS.gY)*(SENS.giY?-1:1)};}
+// centrado antes de empezar (solo en modo giroscopio)
+function withGyro(cb){
+  if(!gyroMode()){cb();return;}
+  GY.cb=cb;gyroPermission();showOv('gyro');
+}
+
+// --- barra de throttle táctil (aparece bajo el pulgar izquierdo; al soltar mantiene el valor)
+const TB={id:null,x:0,bottom:0,len:200,val:0};
+function drawThrottleBar(){
+  if(!gyroMode()||st==='menu')return;
+  const hov=G/TMAX;
+  if(TB.id!==null){
+    const x=TB.x,b=TB.bottom,l=TB.len,w=26;
+    ctx.strokeStyle='#2c9a52';ctx.lineWidth=1.2;ctx.strokeRect(x-w/2,b-l,w,l);
+    ctx.fillStyle='rgba(125,255,160,.35)';ctx.fillRect(x-w/2,b-TB.val*l,w,TB.val*l);
+    ctx.strokeStyle='#ffe14a';ctx.beginPath();ctx.moveTo(x-w/2-6,b-hov*l);ctx.lineTo(x+w/2+6,b-hov*l);ctx.stroke();
+    txt(Math.round(TB.val*100)+'%',x+w/2+26,b-TB.val*l,12,'#b8ffcc');
+  }else{
+    const x=24,b=H-24,l=Math.min(120,H*0.3);
+    ctx.strokeStyle='#1e5c34';ctx.lineWidth=1;ctx.strokeRect(x-6,b-l,12,l);
+    ctx.fillStyle='rgba(125,255,160,.4)';ctx.fillRect(x-6,b-TB.val*l,12,TB.val*l);
+    ctx.strokeStyle='#8c7222';ctx.beginPath();ctx.moveTo(x-9,b-hov*l);ctx.lineTo(x+9,b-hov*l);ctx.stroke();
+  }
+  // indicador del giroscopio (abajo a la derecha)
+  if(mode!=='train'){const gs=gyroSticks(),w=70,cx=W-w/2-20,cy=H-w/2-24;
+    ctx.strokeStyle='#1e5c34';ctx.strokeRect(cx-w/2,cy-w/2,w,w);
+    ctx.fillStyle='#ffe14a';ctx.beginPath();ctx.arc(cx+gs.rx*w/2,cy-gs.ry*w/2,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#45e07c';ctx.fillRect(cx+gs.lx*w/2-1,cy+w/2+4,3,6);
+    if(!GY.ok)txt('SIN GIROSCOPIO',cx,cy,10,'#ff8a2a');}
+}
+
+// --- pantalla de sensibilidad
+const SPEC_R=[['rMax','ROLL · velocidad máx','°/s',250,1200,10],['rExpo','ROLL · expo','%',0,100,5],
+  ['pMax','PITCH · velocidad máx','°/s',250,1200,10],['pExpo','PITCH · expo','%',0,100,5],
+  ['yMax','YAW · velocidad máx','°/s',90,900,10],['yExpo','YAW · expo','%',0,100,5],
+  ['tilt','ESTABLE · inclinación máx','°',15,80,1]];
+const SPEC_G=[['gR','Giro del móvil para ROLL a tope','°',10,60,1],['gP','Giro del móvil para PITCH a tope','°',10,60,1],
+  ['gY','Giro del móvil para YAW a tope','°',10,70,1],['gExpo','Expo del giroscopio','%',0,100,5],['gDz','Zona muerta','°',0,10,0.5]];
+let sensFrom='cfg';
+function sensRows(spec,box){
+  let h='';for(const[k,l,u,a,b,s]of spec)h+='<div class="sl"><label>'+l+' <span id="sv_'+k+'"></span></label><input type="range" id="sr_'+k+'" min="'+a+'" max="'+b+'" step="'+s+'"></div>';
+  $(box).innerHTML=h;
+  for(const[k,,u]of spec){const el=$('sr_'+k);el.oninput=()=>{SENS[k]=+el.value;saveSens();sensSync();};}
+}
+function sensSync(){
+  for(const[k,,u]of SPEC_R.concat(SPEC_G)){$('sr_'+k).value=SENS[k];$('sv_'+k).textContent=SENS[k]+' '+u;}
+  $('tSt').classList.toggle('sel',!gyroMode());$('tGy').classList.toggle('sel',gyroMode());
+  $('gyBox').style.display=gyroMode()?'block':'none';
+  for(const a of['R','P','Y'])$('gi'+a).classList.toggle('sel',!!SENS['gi'+a]);
+  drawCurves();
+}
+function drawCurves(){
+  const c=$('sCv'),d=Math.min(window.devicePixelRatio||1,2),w=c.clientWidth||300,h=c.clientHeight||140;
+  c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  const mx=Math.max(SENS.rMax,SENS.pMax,SENS.yMax),L=50,B=h-18,T=8,Rr=w-8;
+  g.strokeStyle='#1e5c34';g.lineWidth=1;g.strokeRect(L,T,Rr-L,B-T);
+  g.fillStyle='#3a9e5c';g.font='10px "Courier New",monospace';g.textAlign='right';g.fillText(mx+'°/s',L-3,T+8);g.fillText('0',L-3,B);
+  g.textAlign='center';g.fillText('palanca → tope',(L+Rr)/2,h-4);
+  for(const[ax,col,lab]of[['r','#5cc8ff','ROLL'],['p','#7dffa0','PITCH'],['y','#ffe14a','YAW']]){
+    g.strokeStyle=col;g.lineWidth=1.8;g.beginPath();
+    for(let i=0;i<=40;i++){const x=i/40,v=expoA(x,SENS[ax+'Expo']/100)*SENS[ax+'Max'];
+      const px=L+x*(Rr-L),py=B-v/mx*(B-T);i?g.lineTo(px,py):g.moveTo(px,py);}
+    g.stroke();g.fillStyle=col;g.textAlign='left';g.fillText(lab,L+6+(ax==='r'?0:ax==='p'?44:96),T+12);
+  }
+}
+function openSens(from){sensFrom=from;showOv('sens');sensSync();}
+function closeSens(){
+  showOv(sensFrom);
+  if(mode==='train'&&TR.rec&&sensFrom==='camo'){const r=trainBuild();if(r){TR.rec=r;trainResetDrone();}}
+}
+
+sensRows(SPEC_R,'sRows');sensRows(SPEC_G,'gRows');
+$('cSens').onclick=()=>openSens('cfg');$('camSens').onclick=()=>openSens('camo');$('sBack').onclick=closeSens;
+$('sRst').onclick=()=>{const tm=SENS.touch;SENS=Object.assign({},SENS_DEF,{touch:tm});saveSens();sensSync();};
+$('tSt').onclick=()=>{SENS.touch='sticks';saveSens();sensSync();};
+$('tGy').onclick=()=>{SENS.touch='gyro';saveSens();gyroPermission();sensSync();};
+for(const a of['R','P','Y'])$('gi'+a).onclick=()=>{SENS['gi'+a]=SENS['gi'+a]?0:1;saveSens();sensSync();};
+$('gCen').onclick=()=>{gyroPermission();gyroCenter();};
+$('pGy').onclick=()=>{gyroPermission();gyroCenter();msg('GIROSCOPIO CENTRADO');};
+$('gyGo').onclick=()=>{gyroCenter();const c=GY.cb;GY.cb=null;showOv(null);if(c)c();};
+$('gyCancel').onclick=()=>{GY.cb=null;showOv(mode==='train'?null:'menu');};
+setInterval(()=>{ // lectura en vivo del giroscopio en las pantallas de ajuste
+  if($('sens').classList.contains('show')&&gyroMode()){const g=gyroAngles(),s=gyroSticks();
+    $('gyRead').textContent=GY.ok?'giro: pitch '+g[0].toFixed(0)+'° · yaw '+g[1].toFixed(0)+'° · roll '+g[2].toFixed(0)+'°  →  palancas: roll '+s.rx.toFixed(2)+' · pitch '+s.ry.toFixed(2)+' · yaw '+s.lx.toFixed(2):'Esperando al giroscopio… (en un PC no hay; pruébalo en el móvil)';}
+  if($('gyro').classList.contains('show'))$('gyState').textContent=GY.ok?'Giroscopio detectado ✓':'No llega señal del giroscopio todavía. En el móvil, acepta el permiso si te lo pide.';
+},150);
+function clsSync(){
+  $('mCls').textContent=CLS.name+' ▸';
+  const vt=Math.round(vTop()*3.6);
+  $('mClsI').textContent=(CLS.id==='orig'?'1,32 m':Math.round(CLS.wb*1000)+' mm')+' · '+CLS.mass+' · empuje/peso '+String(CLS.tw).replace('.',',')+' · punta ~'+vt+' km/h · puertas '+String(2*CLS.hs).replace('.',',')+' m · '+CLS.info;
+}
+$('mCls').onclick=()=>{const i=(CLASSES.indexOf(CLS)+1)%CLASSES.length;setClass(CLASSES[i].id);setGrav(CLASSES[i].g);menuBest();
+  msg(CLS.name+' · gravedad '+String(CLS.g).replace('.',',')+'×',CLS.id==='orig'?'#b8ffcc':'#ffe14a');};
 /* ============ BUCLE ============ */
 let last=performance.now();
 function frame(now){
